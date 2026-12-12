@@ -235,8 +235,12 @@ function createSuperAdminRouter({ razorpay, mailer, emailConfigured }) {
   // Full JSON export of Firestore to Cloud Storage (gzipped).
   router.post('/backups', requirePlatformAdmin(), async (req, res) => {
     if (req.admin.role !== 'Super Admin') return res.status(403).json({ error: 'Only a Super Admin can create backups.' });
-    const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
-    if (!bucketName) return res.status(500).json({ error: 'Set FIREBASE_STORAGE_BUCKET in Backend/.env to enable backups.' });
+    // BACKUP_BUCKET (or FIREBASE_STORAGE_BUCKET locally); on Firebase the
+    // project's default bucket comes from FIREBASE_CONFIG.
+    let defaultBucket = '';
+    try { defaultBucket = JSON.parse(process.env.FIREBASE_CONFIG || '{}').storageBucket || ''; } catch (_) { /* not on Firebase */ }
+    const bucketName = process.env.BACKUP_BUCKET || process.env.FIREBASE_STORAGE_BUCKET || defaultBucket;
+    if (!bucketName) return res.status(500).json({ error: 'Set BACKUP_BUCKET in Backend/.env to enable backups.' });
 
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const filename = `backups/firestore_${stamp}.json.gz`;

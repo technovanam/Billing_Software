@@ -11,3 +11,6 @@ Frontend/.env
 
 # Firebase emulator logs
 *-debug.log
+
+# Local copies of production secrets (never commit)
+.secrets-backup/
