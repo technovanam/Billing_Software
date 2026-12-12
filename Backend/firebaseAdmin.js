@@ -20,8 +20,14 @@ function initFirebaseAdmin({ admin = require('firebase-admin'), fs = require('fs
   if (adc && fs.existsSync(adc)) {
     return admin.initializeApp({ credential: admin.credential.applicationDefault() });
   }
-  // Cloud Functions / Cloud Run: the runtime's own service account. No key
-  // file is deployed (firebase.json ignores serviceAccountKey.json).
+  // Firebase deployment: the Admin SDK key comes from the ADMIN_SA_KEY
+  // secret (set with `firebase functions:secrets:set ADMIN_SA_KEY`), so
+  // the backend can sign admin 2FA tokens itself. The key file is never
+  // deployed (firebase.json ignores serviceAccountKey.json).
+  if (env.ADMIN_SA_KEY) {
+    return admin.initializeApp({ credential: admin.credential.cert(JSON.parse(env.ADMIN_SA_KEY)) });
+  }
+  // Cloud Functions without that secret: the runtime's own service account.
   if (env.K_SERVICE || env.FUNCTION_TARGET) {
     return admin.initializeApp();
   }
