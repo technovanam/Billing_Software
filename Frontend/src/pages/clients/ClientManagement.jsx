@@ -794,7 +794,7 @@ const ClientManagement = () => {
                     name="openingBalance"
                     value={formData.openingBalance}
                     onChange={handleInputChange}
-                    placeholder="Amount owed before you started using Kanakku Desk"
+                    placeholder="Amount owed before you started using BillAI"
                     className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>

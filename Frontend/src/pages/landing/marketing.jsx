@@ -87,9 +87,9 @@ export function SectionHeader({ badge, title, desc }) {
 export function Brand({ dark = false }) {
   return (
     <div className="flex items-center gap-2.5 flex-shrink-0">
-      <img src={LOGO_ICON} alt="Kanakku Desk logo" className="h-9 w-auto object-contain" />
+      <img src={LOGO_ICON} alt="BillAI logo" className="h-9 w-auto object-contain" />
       <div className="leading-tight">
-        <span className={`block text-base font-bold ${dark ? "text-white" : "text-gray-900"}`}>Kanakku Desk</span>
+        <span className={`block text-base font-bold ${dark ? "text-white" : "text-gray-900"}`}>BillAI</span>
         <span className={`block text-[10px] font-semibold uppercase tracking-widest -mt-0.5 ${dark ? "text-blue-400" : "text-blue-600"}`}>
           GST Billing
         </span>

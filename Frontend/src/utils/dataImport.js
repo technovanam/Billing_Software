@@ -362,7 +362,8 @@ export function fromPlain(value, makeTs) {
 }
 
 export function checkBackup(json) {
-  if (!json || json.app !== "kanakku-desk" || typeof json.collections !== "object") return "This isn't a Kanakku Desk backup file.";
+  // "kanakku-desk": backups made before the product was renamed to BillAI.
+  if (!json || !["billai", "kanakku-desk"].includes(json.app) || typeof json.collections !== "object") return "This isn't a BillAI backup file.";
   return "";
 }
 

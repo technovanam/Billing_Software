@@ -17,6 +17,7 @@ import PropTypes from "prop-types";
 import BusinessSettings from "./BusinessSettings";
 import TeamSettings from "./TeamSettings";
 import DataSettings from "./DataSettings";
+import GstConnectSettings from "./GstConnectSettings";
 
 // A reusable toggle switch component
 const ToggleSwitch = ({ enabled, setEnabled }) => (
@@ -58,7 +59,7 @@ const ProfileSettings = () => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [message, setMessage] = useState({ text: "", type: "" });
 
-  // Company logo from signup profile, or default Kanakku Desk icon
+  // Company logo from signup profile, or default BillAI icon
   const logoURL = companyProfile?.logoURL || "/Icon@4x-8.png";
 
   useEffect(() => {
@@ -865,7 +866,7 @@ const SecuritySettings = () => {
 
 const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState("Profile");
-  const tabs = ["Profile", "Business", "System", "Team", "Data", "Security"];
+  const tabs = ["Profile", "Business", "System", "GST Connect", "Team", "Data", "Security"];
 
   const renderContent = () => {
     switch (activeTab) {
@@ -875,6 +876,8 @@ const SettingsPage = () => {
         return <BusinessSettings />;
       case "System":
         return <SystemSettings />;
+      case "GST Connect":
+        return <GstConnectSettings />;
       case "Team":
         return <TeamSettings />;
       case "Data":

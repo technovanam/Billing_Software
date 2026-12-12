@@ -35,6 +35,9 @@ function toProfile(uid, email, data, fallbackCreatedAt) {
     pincode: data.pincode || "",
     logoURL: data.logoURL || "",
     bank: Object.fromEntries(BANK_FIELDS.map((k) => [k, bank[k] || ""])),
+    // Set by the platform (subscription lifecycle); read-only for the owner.
+    status: data.status || "Active",
+    subscriptionExpiry: data.subscriptionExpiry || null,
     createdAt: data.createdAt?.toMillis?.()
       ? new Date(data.createdAt.toMillis()).toISOString()
       : fallbackCreatedAt || new Date().toISOString(),

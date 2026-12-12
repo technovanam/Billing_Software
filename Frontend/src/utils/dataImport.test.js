@@ -63,6 +63,8 @@ test("backup round-trips timestamps", () => {
   const back = fromPlain(plain, (d) => ({ ts: d.toISOString() }));
   assert.deepEqual(back.a, { ts: "2026-04-01T00:00:00.000Z" });
   assert.equal(checkBackup({ app: "kanakku-desk", collections: {} }), "");
+  assert.equal(checkBackup({ app: "billai", collections: {} }), "");
+  assert.notEqual(checkBackup({ app: "something-else", collections: {} }), "");
   assert.notEqual(checkBackup({}), "");
   assert.deepEqual(sheetRows([{ id: "1", at: { __ts: "2026-04-01T00:00:00.000Z" }, items: [1] }]), [["id", "at", "items"], ["1", "2026-04-01", "[1]"]]);
 });

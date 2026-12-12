@@ -7,7 +7,7 @@ import { db } from "../../../lib/firebase/config";
 export default function SystemSettings() {
   const { settings: dbSettings, loading } = useSystemSettings();
   const [settings, setSettings] = useState({
-    platformName: "Kanakku Desk",
+    platformName: "BillAI",
     supportEmail: "support@technovanam.com",
     defaultCurrency: "INR",
     timezone: "Asia/Kolkata",

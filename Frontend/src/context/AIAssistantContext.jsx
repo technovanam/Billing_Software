@@ -58,7 +58,7 @@ export function AIAssistantProvider({ children }) {
   const [showQuickQuestions, setShowQuickQuestions] = useState(true);
   const [isListening, setIsListening] = useState(false);
 
-  const companyName = companyProfile?.companyName || "Kanakku Desk";
+  const companyName = companyProfile?.companyName || "BillAI";
 
   const welcome = () =>
     msg({

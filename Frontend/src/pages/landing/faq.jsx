@@ -10,7 +10,7 @@ export const LANDING_FAQS = [
     category: "General",
     items: [
       {
-        q: "Who is Kanakku Desk for?",
+        q: "Who is BillAI for?",
         a: "Small and medium businesses in India — shops, wholesalers, service providers, agencies and freelancers — that need GST invoices, payment tracking and clear reports.",
       },
       {

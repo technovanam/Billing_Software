@@ -78,7 +78,7 @@ ${acPayee ? `<div class="cross" style="${at(L.acPayee)}">A/c Payee</div>` : ""}
 <div style="${at(L.words1, `width:${L.words1.w}mm;white-space:nowrap`)}">${esc(line1)}</div>
 <div style="${at(L.words2, `width:${L.words2.w}mm;white-space:nowrap`)}">${esc(line2)}</div>
 <div style="${at(L.figures, "font-weight:bold")}">**${esc(figures)}</div>
-</div><script>window.onload=function(){window.print()}</script></body></html>`;
+</div></body></html>`;
 }
 
 // "Post-dated" until its date, then "Due" for deposit / presentation.

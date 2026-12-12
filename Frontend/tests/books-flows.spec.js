@@ -174,7 +174,7 @@ test.describe('books flows (signed in)', () => {
         await page.getByRole('button', { name: 'Data', exact: true }).click();
         const download = page.waitForEvent('download');
         await page.getByRole('button', { name: /Template/i }).click();
-        expect((await download).suggestedFilename()).toBe('kanakku-customers-template.xlsx');
+        expect((await download).suggestedFilename()).toBe('billai-customers-template.xlsx');
     });
 
     test('team access validates the email before saving', async ({ page }) => {

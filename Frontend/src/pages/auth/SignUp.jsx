@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   updateProfile,
 } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
@@ -169,6 +170,9 @@ export default function SignUp() {
       setUploadProgress("Creating account…");
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const uid = userCredential.user.uid;
+      // Verification link: PDFs, e-invoices, AI and online payments need a
+      // verified email (checked by the backend).
+      sendEmailVerification(userCredential.user).catch((e) => console.warn("Verification email not sent:", e.code));
 
       // Step 2 — Upload logo to Firebase Storage (user is now authenticated)
       let logoURL = "";

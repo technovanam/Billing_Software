@@ -7,6 +7,7 @@ import { db, auth } from "../../lib/firebase/config";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
+import { invoiceNumberKey } from "../../utils/invoiceNumbers";
 import {
   parseTallyMasters,
   decodeExport,
@@ -44,11 +45,12 @@ async function readAll(uid, name) {
   }
 }
 
-// Writes in batches of 400 (Firestore allows 500 per batch).
+// Writes in batches of 200 operations (an operation is at most 2 writes;
+// Firestore allows 500 writes per batch).
 async function commitAll(ops) {
-  for (let i = 0; i < ops.length; i += 400) {
+  for (let i = 0; i < ops.length; i += 200) {
     const batch = writeBatch(db);
-    for (const op of ops.slice(i, i + 400)) op(batch);
+    for (const op of ops.slice(i, i + 200)) op(batch);
     await batch.commit();
   }
 }
@@ -142,7 +144,7 @@ export default function DataSettings() {
   const template = async (kind) => {
     const { default: writeExcelFile } = await import("write-excel-file/browser");
     const heads = Object.values(IMPORT_COLUMNS[kind]).map((names) => names[0].replace(/\b\w/g, (c) => c.toUpperCase()));
-    await writeExcelFile([heads]).toFile(`kanakku-${kind}-template.xlsx`);
+    await writeExcelFile([heads]).toFile(`billai-${kind}-template.xlsx`);
   };
 
   const collectAll = async () => {
@@ -155,8 +157,8 @@ export default function DataSettings() {
     setBusy("json");
     try {
       const collections = await collectAll();
-      const body = { app: "kanakku-desk", version: 1, exportedAt: new Date().toISOString(), business: toPlain(companyProfile || {}), collections };
-      download(`kanakku-backup-${stamp()}.json`, new Blob([JSON.stringify(body)], { type: "application/json" }));
+      const body = { app: "billai", version: 1, exportedAt: new Date().toISOString(), business: toPlain(companyProfile || {}), collections };
+      download(`billai-backup-${stamp()}.json`, new Blob([JSON.stringify(body)], { type: "application/json" }));
       const n = Object.values(collections).reduce((s, l) => s + l.length, 0);
       success(`Backup downloaded (${n} records). Keep it somewhere safe.`);
     } catch (err) {
@@ -174,7 +176,7 @@ export default function DataSettings() {
         .filter(([name, docs]) => docs.length && name !== "auditTrail")
         .map(([name, docs]) => ({ sheet: name.slice(0, 31), data: sheetRows(docs) }));
       if (!sheets.length) return toastError("There's nothing to export yet.");
-      await writeExcelFile(sheets).toFile(`kanakku-books-${stamp()}.xlsx`);
+      await writeExcelFile(sheets).toFile(`billai-books-${stamp()}.xlsx`);
     } catch (err) {
       toastError(`Export failed: ${err.message}`);
     } finally {
@@ -196,14 +198,38 @@ export default function DataSettings() {
     if (!window.confirm(`Restore ${total} records from the backup of ${String(json.exportedAt).slice(0, 10)}? Records with the same ID are overwritten; records added since the backup are kept.`)) return;
     setBusy("restore");
     try {
+      // Invoice numbers must stay unique: a restored invoice claims its number
+      // in the same batch, and is skipped if another invoice already owns it.
+      const claims = new Map((await getDocs(collection(db, "users", uid, "invoiceNumbers")).catch(() => ({ docs: [] }))).docs.map((c) => [c.id, c.data().invoiceId]));
+      const currentNumbers = new Map((await readAll(uid, "invoices")).map((i) => [i.id, i.invoiceNumber]));
+      let skipped = 0;
       const ops = [];
       for (const name of RESTORE_COLLECTIONS)
         for (const d of json.collections[name] || []) {
           if (!d?.id || typeof d.id !== "string" || d.id.includes("/")) continue;
           const { id, ...data } = d;
-          ops.push((b) => b.set(doc(db, "users", uid, name, id), fromPlain(data, (dt) => Timestamp.fromDate(dt))));
+          const ref = doc(db, "users", uid, name, id);
+          const value = fromPlain(data, (dt) => Timestamp.fromDate(dt));
+          if (name !== "invoices") {
+            ops.push((b) => b.set(ref, value));
+            continue;
+          }
+          const number = String(data.invoiceNumber || "").trim();
+          const key = number && invoiceNumberKey(number);
+          const owner = key ? claims.get(key) : undefined;
+          if (!number || (owner && owner !== id)) {
+            skipped += 1;
+            continue;
+          }
+          const needsClaim = !owner && currentNumbers.get(id) !== number;
+          if (needsClaim) claims.set(key, id);
+          ops.push((b) => {
+            if (needsClaim) b.set(doc(db, "users", uid, "invoiceNumbers", key), { invoiceId: id, invoiceNumber: number, createdAt: serverTimestamp() });
+            b.set(ref, { ...value, invoiceNumber: number });
+          });
         }
       await commitAll(ops);
+      if (skipped) toastError(`${skipped} invoice(s) were not restored: their number is already used by another invoice.`);
       await addDoc(collection(db, "users", uid, "auditTrail"), { at: serverTimestamp(), clientAt: new Date().toISOString(), by: auth.currentUser?.uid, byEmail: auth.currentUser?.email || "", action: "update", collection: "restore", docId: "", summary: `Restored ${ops.length} records from backup of ${String(json.exportedAt).slice(0, 10)}`, before: null, after: null }).catch(() => {});
       success(`Restored ${ops.length} records. Reloading…`);
       setTimeout(() => window.location.reload(), 1200);
@@ -316,7 +342,7 @@ export default function DataSettings() {
       {isOwner && (
         <section>
           <h3 className="text-lg font-semibold text-gray-900">Restore from backup</h3>
-          <p className="text-sm text-gray-600 mt-1">Puts back every record in a Kanakku Desk backup file. Records with the same ID are overwritten; anything added after the backup stays.</p>
+          <p className="text-sm text-gray-600 mt-1">Puts back every record in a BillAI backup file. Records with the same ID are overwritten; anything added after the backup stays.</p>
           <label className={`${btn} mt-3 w-fit cursor-pointer text-amber-900 bg-amber-100 hover:bg-amber-200 ${busy ? "opacity-50 pointer-events-none" : ""}`}>
             <RotateCcw className="w-4 h-4" /> {busy === "restore" ? "Restoring…" : "Choose backup file"}
             <input

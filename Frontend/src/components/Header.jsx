@@ -181,7 +181,7 @@ export default function Header() {
     .toUpperCase()
     .substring(0, 2);
   const headerLogo = companyProfile?.logoURL || "/Icon@4x-8.png";
-  const headerCompanyName = companyProfile?.companyName || "Kanakku Desk";
+  const headerCompanyName = companyProfile?.companyName || "BillAI";
 
   return (
     <>

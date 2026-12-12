@@ -192,7 +192,7 @@ function IndustryPanel({ ind, visible }) {
 
       <div className="grid md:grid-cols-2 md:divide-x divide-gray-200">
         <div className="p-6 sm:p-8">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-4">Without Kanakku Desk</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-4">Without BillAI</p>
           <ul className="space-y-3">
             {ind.before.map((b) => (
               <li key={b} className="flex items-start gap-3 text-sm text-gray-500">
@@ -205,7 +205,7 @@ function IndustryPanel({ ind, visible }) {
           </ul>
         </div>
         <div className="p-6 sm:p-8 bg-slate-50/60 border-t md:border-t-0 border-gray-200">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 mb-4">With Kanakku Desk</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 mb-4">With BillAI</p>
           <ul className="space-y-3">
             {ind.points.map((p) => (
               <li key={p} className="flex items-start gap-3 text-sm text-gray-800">
@@ -289,7 +289,7 @@ function IndustryExplorer({ activeIndex, setActiveIndex, isDesktop }) {
             <div>
               <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">By business type</p>
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-2">Pick your business</h2>
-              <p className="text-sm text-gray-600 mt-1">See how teams like yours use Kanakku Desk every day.</p>
+              <p className="text-sm text-gray-600 mt-1">See how teams like yours use BillAI every day.</p>
             </div>
             {isDesktop && (
               <div className="flex items-center gap-3 text-sm text-gray-500">
@@ -356,7 +356,7 @@ export default function SolutionsPage() {
         badgeIcon={Lightbulb}
         title="Billing built around the way your"
         highlight="business works"
-        desc="Shops, distributors, agencies, freelancers and manufacturers — Kanakku Desk adapts to how you sell and get paid."
+        desc="Shops, distributors, agencies, freelancers and manufacturers — BillAI adapts to how you sell and get paid."
         visual={<HeroVisual onPick={pick} />}
         stats={[
           { icon: Store, tone: "blue", value: INDUSTRIES.length, label: "Business types covered" },

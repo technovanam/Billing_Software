@@ -1,4 +1,4 @@
-# TechnoVanam Billing Software
+# BillAI
 
 A full-stack, multi-tenant SaaS billing and inventory platform for Indian retail businesses, featuring three independent portals, real-time Firebase data, a PDF-generation backend, and a complete Super Admin Command Center.
 
@@ -26,13 +26,13 @@ A full-stack, multi-tenant SaaS billing and inventory platform for Indian retail
 
 ## Project Overview
 
-TechnoVanam Billing Software is a multi-tenant SaaS platform built for Indian retail businesses. It provides:
+BillAI (by TechnoVanam) is a multi-tenant SaaS platform built for Indian retail businesses. It provides:
 
 - GST-compliant invoice generation with PDF export and Razorpay online payment links
 - A Super Admin Command Center to manage all tenants, subscriptions, billing, support tickets, and platform-wide configurations
 - AI-powered business assistant for instant financial insights and automated analytics
 
-The POS (point of sale) counter app and the warehouse / godown module are a separate project in [`POS/`](POS/README.md). It has its own frontend and backend, and is not part of this website.
+The earlier POS (point of sale) counter app and warehouse module have been removed from this repository. The backend still refuses their old cashier and `wh.` warehouse sign-ins.
 
 The platform is designed as a multi-tenant architecture where each business (userId) owns its own Firestore subcollection tree, isolated from other tenants at the security rules level.
 
@@ -86,9 +86,7 @@ Billing_Software/
 |   +-- package.json
 |   +-- .env
 |
-+-- POS/                         (standalone POS app, see POS/README.md)
-|   +-- frontend/
-|   +-- backend/
++-- rules-tests/                 (firestore.rules tests, Firestore emulator)
 |
 +-- Frontend/
     +-- vite.config.js
@@ -413,35 +411,44 @@ File: src/pages/super-admin/layout/SuperAdminLayout.jsx
 
 ## Backend API Endpoints
 
-The Express server runs on port 5000, proxied through Vite in development.
+The Express server runs on port 5000 (`PORT`). Every owner route checks a Firebase ID token. Routes marked **verified** also need a verified email and a business that is not suspended.
 
-### PDF Generation
+### Documents and billing
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Who | Description |
+|---|---|---|---|
+| POST | /generate-pdf | owner, verified | Renders invoice/challan HTML in headless Chrome (JavaScript off, network limited to the site and Firebase Storage/Google Fonts) |
+| POST | /recurring-invoices/process | owner, verified | Runs the business's due recurring invoices now |
+| POST | /recurring-invoices/test-email | owner, verified | Sends a test email to the business's own address |
+| GET/PUT/DELETE | /api/gst/credentials[/einvoice\|/gstr] | owner | The business's own e-invoice API user / GST portal username (stored server-side, password encrypted) |
+| POST | /api/einvoice/irn | owner, verified | Generates an IRN with the business's own credentials; the seller GSTIN must be the profile GSTIN |
+| POST | /api/gst/returns/otp, /session, /gstr1 | owner, verified | GSTR-1 upload for the business's own GSTIN (OTP to its registered mobile) |
+| /api/ai/* | | owner, verified | AI command parsing (rate limited per user) |
+
+### Payments (Razorpay)
+
+| Method | Endpoint | Who | Description |
+|---|---|---|---|
+| GET | /api/public/payment/invoice/:token, /:userId/:invoiceId | public | Invoice for a payment link (random token or business uid + random document id; never the invoice number) |
+| POST | /api/public/payment/create-order | public | Razorpay order for the invoice's balance, amount calculated on the server |
+| POST | /api/public/payment/confirm | public | Checkout result: signature checked, payment fetched from Razorpay, recorded once |
+| POST | /api/public/payment/record | public | Customer's UPI/bank reference, saved as a claim for the business to verify (does not mark the invoice paid) |
+| POST | /api/payment/webhook | Razorpay | Signed webhook (`payment.captured`, `order.paid`), signature over the raw body |
+| POST | /create-razorpay-order, /verify-razorpay-payment | owner, verified | Owner checkout from the invoice screen |
+
+### Super Admin (`/api/super-admin/*`)
+
+Every route needs a session that passed admin 2FA, plus the route's permission: admin users, refunds (`Process Refund`), backups (Super Admin; secrets are never exported), health, `2fa/reset`. The `2fa/status`, `2fa/enroll` and `2fa/verify` routes take the password session and issue the 2FA session.
+
+### Scheduled jobs (node-cron)
+
+| Schedule | Job | Description |
 |---|---|---|
-| POST | /generate-pdf | Renders invoice/challan HTML via Puppeteer and returns PDF binary |
+| every 15 min | processRecurringInvoices() | Generates due recurring invoices (numbers claimed like manual ones) |
+| hourly | processSubscriptions() | Active -> Expired (3-day grace) -> Suspended; reactivates on renewal |
+| hourly | aggregatePlatformAnalytics() | Writes analytics/platform |
 
-### Payment Gateway (Razorpay)
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | /create-razorpay-order | Creates a Razorpay order and returns orderId for frontend checkout |
-| POST | /verify-razorpay-payment | Verifies HMAC signature of a completed Razorpay payment |
-| POST | /admin/refund | Issues full/partial Razorpay refund (Super Admin only) |
-
-### Email
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | /send-invoice-email | Sends invoice PDF as email attachment via Nodemailer |
-
-### CRON Jobs (every 5 minutes via node-cron)
-
-| Job | Function | Description |
-|---|---|---|
-| Subscription Lifecycle | processSubscriptions() | Transitions Trial to Active to Expired to Suspended; applies grace periods |
-| Recurring Invoices | processRecurringInvoices() | Generates invoices from active recurring templates when due |
-| Analytics Aggregation | aggregatePlatformAnalytics() | Aggregates revenue, users, businesses, writes to analytics/platform |
+Run the jobs on one instance only: set `RUN_SCHEDULED_JOBS=false` on the others.
 
 ---
 
@@ -459,13 +466,12 @@ The Express server runs on port 5000, proxied through Vite in development.
   +-- /recurringInvoices/{docId}     Recurring billing templates
   +-- /deliveryChallans/{docId}      Delivery challans
   +-- /settings/{docId}              Company settings
-  +-- /staff/{docId}                 Warehouse staff (POS app)
+  +-- /invoiceNumbers/{number}       One claim per invoice number (keeps numbers unique)
+  +-- /gspCredentials/{kind}         The business's GST logins (backend only)
+  +-- /staff/{docId}                 Staff records
   +-- /branches/{docId}              Branch offices
-  +-- /godowns/{docId}               Godown definitions (POS app)
-  +-- /stock/{docId}                 Stock per product+godown (POS app)
-  +-- /stockMovements/{docId}        Stock movement ledger (POS app)
-  +-- /damaged_stock/{docId}         Damaged goods records (POS app)
-  +-- /barcodeIndex/{barcode}        Barcode to product mapping (POS app)
+  +-- /godowns/{docId}               Godown definitions
+  +-- /stock/{docId}                 Stock per product+godown
   +-- /appSettings/{docId}           App-level configuration cache
 
 /adminUsers/{adminId}                Super Admin and staff accounts
@@ -513,37 +519,16 @@ The Express server runs on port 5000, proxied through Vite in development.
 
 ## Firestore Security Rules
 
-File: firestore.rules
+File: `firestore.rules`. Tests: `rules-tests/` (run `npm install` then `npm test` there; needs Java and the Firebase CLI).
 
-The security rules enforce strict multi-tenant isolation and RBAC for Super Admins.
-
-### Key Helper Functions
-
-```
-isAuthenticated()           -> request.auth != null
-isOwner(userId)             -> auth.uid == userId (tenant isolation)
-isAdmin()                   -> uid exists in /adminUsers collection
-isSuperAdmin()              -> isAdmin() AND role == "Super Admin"
-hasPermission(name)         -> isSuperAdmin() OR role permissions map has name=true
-isLinkedWarehouseReader()   -> Currently aliased to isOwner (extensible)
-```
-
-### Rule Strategy Summary
-
-| Collection | Read | Write |
-|---|---|---|
-| users/{userId} | Owner only | Owner (protected fields blocked); Admin with permission |
-| users/{uid}/invoices | Owner | Owner |
-| users/{uid}/payments | Owner | Owner |
-| users/{uid}/stockMovements | Owner | Owner (create only, update/delete blocked) |
-| adminUsers | Any Admin | Super Admin only |
-| adminRoles | Any Admin | Super Admin only |
-| auditLogs | Admin with View Analytics | Any Admin (append only) |
-| subscriptionPlans | Public | Admin with Change Plan permission |
-| supportTickets | Admin | Admin |
-| /* (all others) | false | false |
-
-CRITICAL: Tenant users cannot modify status, planName, subscriptionExpiry, totalSales, usersCount, or branchesCount on their own document. These fields are write-protected at the security rules level.
+- **Tenant isolation:** a business's data is readable by its owner and verified team members; accountants write, viewers only read.
+- **Profile:** the owner may change only the profile and bank fields. Status, plan, expiry and feature switches are platform-only.
+- **Suspended business:** read-only (it can still view and export its data).
+- **Invoices:** never deleted (cancel instead). Creating an invoice or changing its number must claim `invoiceNumbers/{number}` in the same write, so numbers are unique.
+- **Platform admins:** need an `adminUsers` doc **and** a 2FA session from the last 12 hours. Reading a business's books needs the `View Business Data` permission (invoices and payments also open with `View Payments`). Super Admin has all permissions.
+- **Admin logs:** append-only; entries written from the browser must carry the signed-in admin's uid and the server time.
+- **Secrets:** `adminSecrets` and `users/*/gspCredentials` are backend-only.
+- Everything else: denied.
 
 ---
 
@@ -620,24 +605,70 @@ FIREBASE_CLIENT_EMAIL=firebase-adminsdk@your-project.iam.gserviceaccount.com
 FIREBASE_PRIVATE_KEY=your_private_key
 RAZORPAY_KEY_ID=rzp_live_xxxxxxxxxxxx
 RAZORPAY_KEY_SECRET=your_razorpay_secret
-SMTP_HOST=smtp.your-provider.com
-SMTP_PORT=587
-SMTP_USER=your@email.com
-SMTP_PASS=your_smtp_password
+# Razorpay Dashboard -> Webhooks: URL https://<backend>/api/payment/webhook,
+# events payment.captured and order.paid. Without it, webhooks are refused.
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+EMAIL_HOST=smtp.your-provider.com
+EMAIL_PORT=587
+EMAIL_USER=your@email.com
+EMAIL_PASSWORD=your_smtp_password
+EMAIL_FROM=billing@your-domain.com
+# Website origin(s), comma-separated. PDF rendering only loads files from these
+# (plus Firebase Storage and Google Fonts). Set to your live site in production.
+FRONTEND_ORIGINS=https://billai.technovanam.com,https://billing-software-19d79.web.app
+# Optional
+PDF_ALLOWED_HOSTS=              # extra HTTPS hosts PDFs may load images from
+PDF_MAX_CONCURRENT=2            # PDFs rendered at once
+PUPPETEER_NO_SANDBOX=false      # true only on hosts where Chrome's sandbox cannot run
+TRUST_PROXY=1                   # behind a load balancer: number of proxy hops (needed for per-IP rate limits)
+RUN_SCHEDULED_JOBS=true         # false on all but one instance
+FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app   # Super Admin backups
+
+# Encrypts each business's e-invoice API password. 32 random bytes:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# Keep it safe: losing it means businesses must re-enter their e-invoice login.
+CREDENTIALS_ENCRYPTION_KEY=
+
+# The platform's GSP (GST Suvidha Provider) account. Each business enters its
+# own e-invoice API user / GST portal username in Settings -> GST Connect.
+EINVOICE_GSP=nic-passthrough
+EINVOICE_BASE_URL=
+EINVOICE_CLIENT_ID=
+EINVOICE_CLIENT_SECRET=
+GSTR_GSP=gstn-passthrough
+GSTR_BASE_URL=
+GSTR_CLIENT_ID=
+GSTR_CLIENT_SECRET=
 ```
 
-### Frontend (Frontend/.env)
+### Owner accounts
+
+- New owners get a verification email at sign-up. PDFs, e-invoices, GST upload, AI and owner checkout need a verified email; a banner offers to resend the link.
+- "Forgot the password?" on the sign-in page sends a reset link (the same message whether or not the account exists).
+
+### Payment links
+
+- A payment link is `/pay/{paymentToken}` (random, per invoice) or `/pay/{businessUid}/{invoiceDocId}`. Links made from invoice numbers (`/pay/invoice/008_2026-27`) no longer work: invoice numbers are guessable.
+- An invoice is marked paid only when Razorpay confirms the payment (checkout confirmation checked with Razorpay, or the signed webhook). Each payment is applied once.
+- A UPI / bank-transfer reference (UTR) entered by the customer is saved on the invoice as `paymentClaim` (`status: PENDING_VERIFICATION`). The business checks it and records the payment; it does not mark the invoice paid by itself.
+
+### Platform admin 2FA
+
+Every platform admin signs in with password **and** an authenticator-app code. The first sign-in shows a setup key to add to the app. The backend issues the 2FA session, and `firestore.rules` gives admin access only to sessions that passed 2FA in the last 12 hours. A Super Admin can reset another admin's 2FA with `POST /api/super-admin/2fa/reset` (`{ uid }`).
+
+### Frontend (Frontend/.env, see Frontend/.env.example)
 
 ```
 VITE_FIREBASE_API_KEY=AIzaSy...
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
 VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
 VITE_FIREBASE_APP_ID=1:123456789:web:...
-VITE_GEMINI_API_KEY=your_gemini_api_key
-VITE_RAZORPAY_KEY_ID=rzp_live_xxxxxxxxxxxx
+VITE_BACKEND_URL=https://your-backend.example.com
 ```
+
+The app refuses to start without the Firebase values (no built-in fallback).
 
 ---
 

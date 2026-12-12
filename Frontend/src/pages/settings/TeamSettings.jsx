@@ -90,7 +90,7 @@ export default function TeamSettings() {
         <section>
           <h3 className="text-lg font-semibold text-gray-900">Team access</h3>
           <p className="text-sm text-gray-600 mt-1">
-            Add your accountant or auditor by email. They sign up for Kanakku Desk with that email, verify it, and then pick your business from the bar at the top of the app. Payroll, settings and subscription stay
+            Add your accountant or auditor by email. They sign up for BillAI with that email, verify it, and then pick your business from the bar at the top of the app. Payroll, settings and subscription stay
             owner-only.
           </p>
           <div className="mt-4 flex flex-wrap gap-3 items-end">

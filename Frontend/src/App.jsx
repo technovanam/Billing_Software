@@ -37,6 +37,7 @@ import SolutionsPage from "./pages/landing/SolutionsPage";
 import IntegrationsPage from "./pages/landing/IntegrationsPage";
 import PricingPage from "./pages/landing/PricingPage";
 import ScrollToTop from "./components/ScrollToTop";
+import RouteMeta from "./components/RouteMeta";
 
 import PublicInvoicePayPage from "./pages/pay/PublicInvoicePayPage";
 import TokenPublicPayPage from "./pages/pay/TokenPublicPayPage";
@@ -80,6 +81,7 @@ import SystemSettings from "./pages/super-admin/system/SystemSettings";
 import BackupsManagement from "./pages/super-admin/system/BackupsManagement";
 import MaintenanceMode from "./pages/super-admin/system/MaintenanceMode";
 import MaintenanceGate from "./components/MaintenanceGate";
+import AccountNotice from "./components/AccountNotice";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AIAssistantWidget from "./components/AIAssistantWidget";
 
@@ -122,6 +124,7 @@ export default function App() {
               
                 <Router>
                 <ScrollToTop />
+                <RouteMeta />
                 <ImpersonationBanner />
                 <Routes>
                   {/* Super Admin Public Auth Routes */}
@@ -221,6 +224,7 @@ export default function App() {
                         <div className="min-h-screen bg-slate-100">
                           <Header />
                           <main className="ml-64 flex-1 p-6">
+                            <AccountNotice />
                             <WorkspaceBar />
                             <RouteErrorBoundary>
                             <Routes>

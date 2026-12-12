@@ -10,8 +10,8 @@ class AuthError extends Error {
   }
 }
 
-// The website has one role: the business owner. Cashier tokens and "wh."
-// warehouse accounts belong to the separate POS app (same Firebase project).
+// The website has one role: the business owner. Tokens of the retired POS app
+// (cashier custom tokens, "wh." warehouse accounts) are refused.
 function roleOf(decoded) {
   if (decoded.role === 'cashier') return 'cashier';
   if (String(decoded.email || '').toLowerCase().startsWith('wh.')) return 'warehouse';
@@ -35,7 +35,7 @@ async function verifyAuthHeader(header, { auth = admin.auth() } = {}) {
   }
 
   const role = roleOf(decoded);
-  if (role !== 'owner') throw new AuthError(403, 'POS cashier and warehouse accounts cannot use the billing website. Use the POS app.', 'POS_ACCOUNT');
+  if (role !== 'owner') throw new AuthError(403, 'Point-of-sale cashier and warehouse accounts are no longer supported. Sign in with the business owner account.', 'POS_ACCOUNT');
 
   return {
     uid: decoded.uid,

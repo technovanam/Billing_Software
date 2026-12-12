@@ -183,7 +183,7 @@ export default function SuperAdminLayout() {
             </div>
             {!collapsed && (
               <div className="truncate">
-                <div className="text-sm font-black tracking-tight text-gray-900 truncate">Kanakku Desk</div>
+                <div className="text-sm font-black tracking-tight text-gray-900 truncate">BillAI</div>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">
                   Super Admin
                 </div>

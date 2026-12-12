@@ -143,7 +143,7 @@ function HubVisual() {
         </div>
       ))}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white border-2 border-blue-500 shadow-xl flex flex-col items-center justify-center gap-1">
-        <img src={LOGO_ICON} alt="Kanakku Desk" className="w-10 h-10 sm:w-12 sm:h-12 object-contain" />
+        <img src={LOGO_ICON} alt="BillAI" className="w-10 h-10 sm:w-12 sm:h-12 object-contain" />
         <span className="text-[10px] font-bold text-gray-900">Billing</span>
       </div>
     </div>
@@ -191,7 +191,7 @@ export default function IntegrationsPage() {
         <div className={CONTAINER}>
           <div className="text-center mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">All integrations</h2>
-            <p className="text-sm sm:text-base text-gray-600 mt-3">Everything that connects to Kanakku Desk, in one place.</p>
+            <p className="text-sm sm:text-base text-gray-600 mt-3">Everything that connects to BillAI, in one place.</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-6xl mx-auto">
             {INTEGRATIONS.map((i) => (

@@ -8,9 +8,6 @@ import {
   collection,
   query,
   where,
-  addDoc,
-  updateDoc,
-  serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../../lib/firebase/config";
 import {
@@ -30,16 +27,19 @@ export default function PublicInvoicePayPage() {
   const { userId, invoiceId } = useParams();
   const navigate = useNavigate();
 
-  const [resolvedUserId, setResolvedUserId] = useState(userId && userId !== "invoice" && userId !== "pay" ? userId : "");
+  const [, setResolvedUserId] = useState(userId && userId !== "invoice" && userId !== "pay" ? userId : "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [invoice, setInvoice] = useState(null);
-  const [realInvId, setRealInvId] = useState(null);
+  const [, setRealInvId] = useState(null);
   const [companyProfile, setCompanyProfile] = useState(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [transactionRef, setTransactionRef] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [manualUtr, setManualUtr] = useState("");
+  const [claimSubmitted, setClaimSubmitted] = useState(false);
+  // How the backend identifies this invoice: { token } or { userId, invoiceId }.
+  const [linkRef, setLinkRef] = useState(null);
 
   useEffect(() => {
     async function fetchInvoiceData() {
@@ -62,9 +62,18 @@ export default function PublicInvoicePayPage() {
       try {
         setLoading(true);
 
-        // 1. Try Backend API first (bypasses permissions, handles token/invoiceNumber/docId)
+        // 1. Backend lookup. /pay/{uid}/{docId} names the business and the random
+        //    document id; /pay/invoice/{token} carries the payment token.
+        //    Invoice numbers are not accepted (they are guessable).
+        const ref = segments.length >= 3 && segments[1] !== "invoice"
+          ? { userId: segments[1], invoiceId: decodeURIComponent(segments.slice(2).join("/")) }
+          : { token: decodeURIComponent(targetIdentifier) };
+        setLinkRef(ref);
         try {
-          const apiRes = await fetch(`${BACKEND_URL}/api/public/payment/invoice/${encodeURIComponent(targetIdentifier)}`);
+          const lookupPath = ref.token
+            ? encodeURIComponent(ref.token)
+            : `${encodeURIComponent(ref.userId)}/${encodeURIComponent(ref.invoiceId)}`;
+          const apiRes = await fetch(`${BACKEND_URL}/api/public/payment/invoice/${lookupPath}`);
           if (apiRes.ok) {
             const apiData = await apiRes.json();
             if (apiData.success) {
@@ -99,6 +108,7 @@ export default function PublicInvoicePayPage() {
               setRealInvId(apiData.invoiceId || apiData.invoiceNumber);
               if (apiData.userId) setResolvedUserId(apiData.userId);
               if (apiData.status === "PAID") setPaymentSuccess(true);
+              if (apiData.paymentClaimPending) setClaimSubmitted(true);
               setLoading(false);
               return;
             }
@@ -201,81 +211,10 @@ export default function PublicInvoicePayPage() {
   const paidAmount = invoice?.paidAmount || (invoice?.status?.toLowerCase() === "paid" ? totalAmount : 0);
   const balanceDue = Math.max(0, totalAmount - paidAmount);
 
-  // Complete Payment Action (Records to Backend & Firestore)
-  const completePaymentInFirestore = async (txId, methodUsed = "Razorpay") => {
-    const targetUserId = resolvedUserId || userId;
-    const targetIdentifier = invoice?.paymentToken || invoiceId || (window.location.pathname.split("/").filter(Boolean).pop());
-
-    try {
-      setIsProcessing(true);
-      const newPaidAmount = totalAmount;
-
-      // 1. Call Backend API to record payment with admin privileges
-      try {
-        await fetch(backendUrl("/api/public/payment/record"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            token: targetIdentifier,
-            invoiceId: realInvId || invoice?.invoiceNumber,
-            userId: targetUserId,
-            amount: balanceDue > 0 ? balanceDue : totalAmount,
-            paymentMethod: methodUsed,
-            transactionId: txId,
-          }),
-        });
-      } catch (backendErr) {
-        console.warn("Backend payment recording failed, attempting client-side write:", backendErr);
-      }
-
-      // 2. Client-side fallback write if targetUserId and realInvId are present
-      if (targetUserId && realInvId) {
-        try {
-          await addDoc(collection(db, "users", targetUserId, "payments"), {
-            invoiceId: realInvId,
-            invoiceNumber: invoice?.invoiceNumber || "",
-            customerName: invoice?.client?.name || invoice?.clientName || "Customer",
-            clientId: invoice?.clientId || invoice?.client?.id || "",
-            amount: balanceDue > 0 ? balanceDue : totalAmount,
-            paymentMethod: methodUsed,
-            transactionId: txId,
-            paymentDate: new Date().toLocaleDateString("en-GB"),
-            status: "Completed",
-            notes: `Paid via Online Invoice Link (${methodUsed})`,
-            createdAt: serverTimestamp(),
-          });
-
-          await updateDoc(doc(db, "users", targetUserId, "invoices", realInvId), {
-            status: "Paid",
-            paidAmount: newPaidAmount,
-            paymentMethod: methodUsed,
-            transactionId: txId,
-            paymentDate: new Date().toLocaleDateString("en-GB"),
-            updatedAt: serverTimestamp(),
-          });
-        } catch (clientErr) {
-          console.warn("Client-side write notice:", clientErr);
-        }
-      }
-
-      setInvoice((prev) => ({
-        ...prev,
-        status: "Paid",
-        paidAmount: newPaidAmount,
-      }));
-      setTransactionRef(txId);
-      setPaymentSuccess(true);
-    } catch (err) {
-      console.error("Error saving payment:", err);
-      alert("Payment was authorized, but updating record failed. Please contact merchant.");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  // Razorpay Standard Checkout Handler
+  // Online payment: the server creates the order for the balance due, and
+  // after checkout it verifies the payment with Razorpay before recording it.
   const handleRazorpayPayment = async () => {
-    if (balanceDue <= 0) return;
+    if (balanceDue <= 0 || !linkRef) return;
     setIsProcessing(true);
 
     try {
@@ -286,51 +225,59 @@ export default function PublicInvoicePayPage() {
         return;
       }
 
-      // Request Order Creation from Backend
-      let orderData = null;
-      try {
-        const res = await fetch(backendUrl("/create-razorpay-order"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: balanceDue,
-            currency: "INR",
-            receipt: `inv_${realInvId.slice(0, 10)}`,
-            notes: {
-              invoiceNumber: invoice.invoiceNumber,
-              userId: userId,
-            },
-          }),
-        });
-        if (res.ok) {
-          orderData = await res.json();
-        }
-      } catch (e) {
-        console.warn("Backend order creation endpoint unreachable, falling back to direct checkout:", e);
+      const res = await fetch(backendUrl("/api/public/payment/create-order"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(linkRef),
+      });
+      const orderData = await res.json().catch(() => ({}));
+      if (!res.ok || !orderData.success || !orderData.orderId) {
+        alert(orderData.error || "Could not start the payment. Please try again.");
+        setIsProcessing(false);
+        return;
       }
 
-      const razorpayKey = orderData?.keyId || "rzp_test_Tcxout7GfUZzbE";
-
       const options = {
-        key: razorpayKey,
-        amount: Math.round(balanceDue * 100),
-        currency: "INR",
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || "INR",
         name: companyProfile?.companyName || "Invoice payment",
         description: `Payment for Invoice ${invoice.invoiceNumber}`,
         image: companyProfile?.logoURL || undefined,
-        order_id: orderData?.orderId || undefined,
+        order_id: orderData.orderId,
         handler: async function (response) {
-          const txId = response.razorpay_payment_id || `RZP_${Date.now()}`;
-          await completePaymentInFirestore(txId, "Razorpay Online");
+          try {
+            const confirmRes = await fetch(backendUrl("/api/public/payment/confirm"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const result = await confirmRes.json().catch(() => ({}));
+            if (confirmRes.ok && result.success) {
+              setTransactionRef(response.razorpay_payment_id);
+              if (!result.pending) {
+                setInvoice((prev) => ({ ...prev, status: result.status || prev.status, paidAmount: result.paidAmount ?? prev.paidAmount }));
+              }
+              setPaymentSuccess(true);
+            } else {
+              alert(result.error || "Your payment could not be confirmed yet. If money was taken, it will be recorded automatically.");
+            }
+          } catch {
+            alert("Your payment could not be confirmed yet. If money was taken, it will be recorded automatically.");
+          } finally {
+            setIsProcessing(false);
+          }
         },
         prefill: {
           name: invoice.client?.name || "",
           email: invoice.client?.email || "",
           contact: invoice.client?.phone || "",
         },
-        theme: {
-          color: "#2563eb",
-        },
+        theme: { color: "#2563eb" },
         modal: {
           ondismiss: function () {
             setIsProcessing(false);
@@ -352,13 +299,34 @@ export default function PublicInvoicePayPage() {
     }
   };
 
-  // Manual UPI / UTR Handler
+  // Manual UPI / bank transfer: the reference goes to the business, which
+  // checks it against its bank statement. It does not mark the invoice paid.
   const handleManualUpiPayment = async () => {
-    if (!manualUtr.trim()) {
+    const utr = manualUtr.trim();
+    if (!utr) {
       alert("Please enter the UTR or Transaction Ref Number.");
       return;
     }
-    await completePaymentInFirestore(manualUtr.trim(), "UPI / Bank Transfer");
+    if (!linkRef) return;
+    setIsProcessing(true);
+    try {
+      const res = await fetch(backendUrl("/api/public/payment/record"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...linkRef, amount: balanceDue, paymentMethod: "UPI / Bank Transfer", transactionId: utr }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.ok && result.success) {
+        setClaimSubmitted(true);
+        setManualUtr("");
+      } else {
+        alert(result.error || "Could not submit the reference. Please try again.");
+      }
+    } catch {
+      alert("Could not submit the reference. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (loading) {
@@ -597,8 +565,13 @@ export default function PublicInvoicePayPage() {
               <span>Alternative Payment Method (Direct UPI / UTR Entry)</span>
             </div>
             <p className="text-xs text-gray-500">
-              If you have already paid via UPI/Bank Transfer, enter your 12-digit UTR/Transaction Reference Number below to register payment instantly.
+              If you have already paid via UPI/Bank Transfer, enter your UTR/Transaction Reference Number below. The business will confirm it against their bank statement.
             </p>
+            {claimSubmitted && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                Your payment reference has been sent to the business. The invoice will show as paid once they confirm it.
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-3">
               <input
@@ -621,7 +594,7 @@ export default function PublicInvoicePayPage() {
 
         {/* FOOTER */}
         <div className="text-center text-xs text-gray-400 py-4">
-          Protected by 256-bit SSL Encryption • Powered by Kanakku Desk
+          Protected by 256-bit SSL Encryption • Powered by BillAI
         </div>
       </div>
     </div>
