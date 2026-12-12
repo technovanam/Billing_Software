@@ -1,6 +1,10 @@
-// Backend address for every API call. Set VITE_BACKEND_URL in .env for
-// production (e.g. https://api.yourdomain.com); local development falls back
-// to the Express server on port 5000.
-export const BACKEND_URL = String(import.meta.env?.VITE_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "");
+// Backend address for every API call.
+// - Production (Firebase): VITE_BACKEND_URL is empty in .env.production, so
+//   calls go to the site's own origin; Hosting rewrites them to the `api`
+//   Cloud Function.
+// - Local development: Frontend/.env sets http://localhost:5000; with no
+//   value at all it also falls back to the local Express server.
+const configured = import.meta.env?.VITE_BACKEND_URL;
+export const BACKEND_URL = String(configured === undefined ? "http://localhost:5000" : configured).replace(/\/+$/, "");
 
 export const backendUrl = (path) => `${BACKEND_URL}${path.startsWith("/") ? path : `/${path}`}`;

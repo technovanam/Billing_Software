@@ -677,14 +677,25 @@ app.post('/generate-pdf', authenticateRequest, requireWritableBusiness, async (r
     }
 });
 
-app.listen(PORT, () => {
-    aiRouter.learning.startJobs(); // nightly aiStats rebuild, 02:30 Asia/Kolkata
-    console.log(`PDF Server running on http://localhost:${PORT}`);
-    if (admin.apps.length) {
-        // Each job scans every business, so they run no more often than needed.
-        // With several server instances, run them on one instance only
-        // (set RUN_SCHEDULED_JOBS=false on the others).
-        if (process.env.RUN_SCHEDULED_JOBS !== 'false') {
+// Scheduled jobs, run by node-cron locally and by Cloud Scheduler on Firebase.
+const jobs = {
+    recurringInvoices: () => processRecurringInvoices(),
+    subscriptions: () => processSubscriptions(),
+    analytics: () => aggregatePlatformAnalytics(),
+    aiNightly: () => aiRouter.learning.runNightly(),
+};
+module.exports = { app, jobs };
+
+// `npm start` / `node server.js`: a normal Express server with in-process cron.
+// On Firebase, index.js imports this file instead (no listen, no cron).
+if (require.main === module) {
+    app.listen(PORT, () => {
+        aiRouter.learning.startJobs(); // nightly aiStats rebuild, 02:30 Asia/Kolkata
+        console.log(`BillAI backend running on http://localhost:${PORT}`);
+        if (admin.apps.length && process.env.RUN_SCHEDULED_JOBS !== 'false') {
+            // Each job scans every business, so they run no more often than needed.
+            // With several server instances, run them on one instance only
+            // (set RUN_SCHEDULED_JOBS=false on the others).
             cron.schedule('*/15 * * * *', () => {
                 processRecurringInvoices().catch((error) => console.error('Recurring scheduler error:', error));
             });
@@ -693,5 +704,5 @@ app.listen(PORT, () => {
                 aggregatePlatformAnalytics().catch((error) => console.error('Analytics scheduler error:', error));
             });
         }
-    }
-});
+    });
+}

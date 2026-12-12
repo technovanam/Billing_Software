@@ -20,6 +20,11 @@ function initFirebaseAdmin({ admin = require('firebase-admin'), fs = require('fs
   if (adc && fs.existsSync(adc)) {
     return admin.initializeApp({ credential: admin.credential.applicationDefault() });
   }
+  // Cloud Functions / Cloud Run: the runtime's own service account. No key
+  // file is deployed (firebase.json ignores serviceAccountKey.json).
+  if (env.K_SERVICE || env.FUNCTION_TARGET) {
+    return admin.initializeApp();
+  }
   const err = new Error(CREDENTIALS_HELP);
   err.code = 'NO_CREDENTIALS';
   throw err;
