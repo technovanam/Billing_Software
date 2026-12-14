@@ -7,8 +7,8 @@ import {
   setPersistence,
   browserSessionPersistence,
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../../lib/firebase/config";
+import { auth } from "../../lib/firebase/config";
+import { adminMfaRequest } from "../../lib/adminMfa";
 import { AuthContext } from "../../context/AuthContext";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import AuthShell from "../../components/auth/AuthShell";
@@ -27,20 +27,6 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
-
-  const handleForgot = async () => {
-    const e = email.trim();
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(e)) {
-      toastError("Enter your email address above first.");
-      return;
-    }
-    try {
-      await sendPasswordResetEmail(auth, e);
-    } catch {
-      /* same message either way, so this cannot be used to find accounts */
-    }
-    toastSuccess("If an account exists for that email, a reset link is on its way.");
-  };
 
   // The public demo signs in with a one-time token from the backend; there is
   // no shared password anywhere in the site.
@@ -82,6 +68,24 @@ export default function SignIn() {
     }
   };
 
+  // Same message whether or not the email has an account (no account lookup).
+  const handleForgotPassword = async () => {
+    const address = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      toastError("Enter your email address above, then tap Forgot the password.");
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, address);
+    } catch (err) {
+      if (err?.code === "auth/too-many-requests") {
+        toastError("Too many attempts. Please try again later.");
+        return;
+      }
+    }
+    toastSuccess("If an account exists for that email, a password reset link is on its way.");
+  };
+
   const handleLogin = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (loading) return;
@@ -100,17 +104,16 @@ export default function SignIn() {
     setLoading(true);
 
     try {
-      // 1. Platform admins are whoever has an adminUsers/{uid} doc; Firebase verifies
-      //    the password and the doc decides the portal. Business owners cannot
-      //    read adminUsers, so a denied read means "not an admin".
+      // 1. Platform admins are whoever has an active adminUsers/{uid} doc. That
+      //    collection is unreadable until 2FA, so the backend answers whether
+      //    this account is an admin (403 for everyone else).
       if (!trimmedEmail.toLowerCase().startsWith("wh.")) {
         let isPlatformAdmin = false;
         try {
           await setPersistence(auth, browserSessionPersistence);
-          const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
-          const adminSnap = await getDoc(doc(db, "adminUsers", cred.user.uid));
-          isPlatformAdmin = adminSnap.exists();
-        } catch (_) {
+          await signInWithEmailAndPassword(auth, trimmedEmail, password);
+          isPlatformAdmin = (await adminMfaRequest("status")).isAdmin === true;
+        } catch {
           // Wrong password etc.: the owner sign-in below shows the friendly error.
         }
         if (isPlatformAdmin) {
@@ -125,9 +128,9 @@ export default function SignIn() {
         }
       }
 
-      // Warehouse accounts belong to the separate POS app.
+      // Warehouse ("wh.") accounts belonged to the retired POS app.
       if (trimmedEmail.toLowerCase().startsWith("wh.")) {
-        toastError("Warehouse accounts sign in on the POS app, not the billing website.");
+        toastError("Warehouse accounts are no longer supported. Sign in with the business owner account.");
         setLoading(false);
         return;
       }
@@ -276,7 +279,7 @@ export default function SignIn() {
         <div className="text-right">
           <button
             type="button"
-            onClick={handleForgot}
+            onClick={handleForgotPassword}
             className="text-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
           >
             Forgot the password?

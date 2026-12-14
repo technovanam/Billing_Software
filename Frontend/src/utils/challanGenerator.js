@@ -94,7 +94,10 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
     return rates.length === 1 ? `${rates[0]}%` : rates.length ? "mixed" : "0%";
   };
   const seller = sellerFor(challan, profile);
-  const escHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // Every value from the challan, customer or items is escaped: these fields
+  // are typed by staff and the HTML is rendered in the owner's browser.
+  const escHtml = (v) =>
+    String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const amountInWords = convertToWords(Math.floor(finalTotal));
 
@@ -113,7 +116,7 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
     <!DOCTYPE html>
     <html>
     <head>
-      <title>Delivery Challan ${challan.challanNumber || challan.dcNumber}</title>
+      <title>Delivery Challan ${escHtml(challan.challanNumber || challan.dcNumber || "")}</title>
       <style>
         * { box-sizing: border-box; }
         body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #fff; font-size: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -184,25 +187,25 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
         </div>
 
         <div class="title-bar">
-          <div class="title-no"><span class="font-bold">DC NO :</span> <span class="ml-2">${challan.challanNumber || challan.dcNumber}</span></div>
+          <div class="title-no"><span class="font-bold">DC NO :</span> <span class="ml-2">${escHtml(challan.challanNumber || challan.dcNumber || "")}</span></div>
           <div class="title-center">DELIVERY CHALLAN</div>
-          <div class="title-date"><span class="font-bold">DATE :</span> <span class="ml-2">${formatDate(challan.challanDate)}</span></div>
+          <div class="title-date"><span class="font-bold">DATE :</span> <span class="ml-2">${escHtml(formatDate(challan.challanDate) || "")}</span></div>
         </div>
 
         <div class="client-section">
           <div class="client-left">
             <div class="client-info">
               <div>To, M/s,</div>
-              <div class="font-bold ml-4">${challan.client?.name || ""}</div>
-              <div class="ml-4">${challan.client?.address || ""}</div>
+              <div class="font-bold ml-4">${escHtml(challan.client?.name || "")}</div>
+              <div class="ml-4">${escHtml(challan.client?.address || "")}</div>
             </div>
-            <div class="gst-row">GSTIN : ${challan.client?.taxId || challan.client?.company || challan.client?.gst || ""}</div>
+            <div class="gst-row">GSTIN : ${escHtml(challan.client?.taxId || challan.client?.company || challan.client?.gst || "")}</div>
           </div>
           <div class="client-right">
-            <div class="po-row"><span class="font-bold">Challan Type :</span> <span class="ml-2">${challan.challanType || "Others"}</span></div>
-            <div class="po-row"><span class="font-bold">Ref. No :</span> <span class="ml-2">${challan.referenceNumber || challan.poNumber || ""}</span></div>
-            <div class="po-row"><span class="font-bold">Ref. Date :</span> <span class="ml-2">${formatDate(challan.poDate) || ""}</span></div>
-            <div class="last-po-row"><span class="font-bold">Vehicle No :</span> <span class="ml-2">${challan.vehicleNumber || ""}</span></div>
+            <div class="po-row"><span class="font-bold">Challan Type :</span> <span class="ml-2">${escHtml(challan.challanType || "Others")}</span></div>
+            <div class="po-row"><span class="font-bold">Ref. No :</span> <span class="ml-2">${escHtml(challan.referenceNumber || challan.poNumber || "")}</span></div>
+            <div class="po-row"><span class="font-bold">Ref. Date :</span> <span class="ml-2">${escHtml(formatDate(challan.poDate) || "")}</span></div>
+            <div class="last-po-row"><span class="font-bold">Vehicle No :</span> <span class="ml-2">${escHtml(challan.vehicleNumber || "")}</span></div>
           </div>
         </div>
 
@@ -221,9 +224,9 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
             ${itemsArray.map((item, index) => `
               <tr>
                 <td class="col-sno">${index + 1}</td>
-                <td class="col-part">${item.description || item.name}</td>
-                <td class="col-hsn">${item.hsnCode || item.hsn || ""}</td>
-                <td class="col-qty">${item.quantity}</td>
+                <td class="col-part">${escHtml(item.description || item.name || "")}</td>
+                <td class="col-hsn">${escHtml(item.hsnCode || item.hsn || "")}</td>
+                <td class="col-qty">${escHtml(item.quantity ?? "")}</td>
                 <td class="col-rate">${Number(item.rate || item.price || 0).toFixed(2)}</td>
                 <td class="col-amt">${Number(item.amount || item.total || 0).toFixed(2)}</td>
               </tr>
@@ -253,7 +256,7 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
           <tr class="footer-row">
             <td class="left-panel">
                <div style="padding: 10px; height: 100%; display: flex; align-items: flex-end;">
-                  <strong>Rupees :</strong> <span style="font-weight: normal; margin-left: 6px;">${amountInWords}</span>
+                  <strong>Rupees :</strong> <span style="font-weight: normal; margin-left: 6px;">${escHtml(amountInWords)}</span>
                </div>
             </td>
             <td class="right-panel">
@@ -289,7 +292,7 @@ export const generateChallanHTML = (challan, settings = null, profile = null) =>
           <tr style="height: 100px;">
              <td style="border-right: 1px solid black; vertical-align: top; padding: 5px;">
                 <div class="font-bold">Declaration</div>
-                <div style="font-size: 11px;">${challan.declaration || "We declare that this delivery challan shows the actual price of the goods Described and that all Particulars are true and correct"}</div>
+                <div style="font-size: 11px;">${escHtml(challan.declaration || "We declare that this delivery challan shows the actual price of the goods Described and that all Particulars are true and correct")}</div>
              </td>
              <td style="vertical-align: bottom; text-align: right; padding: 5px;">
                 <div style="font-weight: bold; color: #d00000; margin-bottom: 40px; text-align: center;">For ${escHtml(seller.companyName || "Your Business")}</div>

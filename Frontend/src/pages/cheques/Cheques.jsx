@@ -143,6 +143,9 @@ export default function Cheques() {
     w.document.open();
     w.document.write(chequeHtml({ payee: c.partyName, amount: c.amount, date: c.chequeDate, acPayee: c.acPayee !== false, layout: acct?.chequeLayout || {} }));
     w.document.close();
+    // Printed from here: the site's Content-Security-Policy blocks inline scripts.
+    w.focus();
+    setTimeout(() => w.print(), 250);
   };
 
   if (form) {

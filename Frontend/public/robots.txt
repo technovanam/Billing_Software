@@ -1,0 +1,17 @@
+# Bill AI – https://billai.technovanam.com
+User-agent: *
+Allow: /$
+Allow: /features
+Allow: /solutions
+Allow: /integrations
+Allow: /pricing
+Disallow: /dashboard
+Disallow: /invoices
+Disallow: /settings
+Disallow: /super-admin
+Disallow: /pay/
+Disallow: /payment/
+Disallow: /signin
+Disallow: /signup
+
+Sitemap: https://billai.technovanam.com/sitemap.xml

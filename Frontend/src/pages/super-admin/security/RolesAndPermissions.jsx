@@ -23,7 +23,9 @@ export default function RolesAndPermissions() {
   const displayRoles = roles.length > 0 ? roles.map((r) => r.id) : defaultRoles;
 
   const permissionMatrix = {
-    Businesses: ["View Businesses", "Create Business", "Edit Business", "Suspend Business", "Activate Business", "Delete Business"],
+    // "View Business Data" opens a business's books (customers, invoices,
+    // ledgers...) to an admin; firestore.rules check it.
+    Businesses: ["View Businesses", "View Business Data", "Create Business", "Edit Business", "Suspend Business", "Activate Business", "Delete Business"],
     Subscriptions: ["View Subscriptions", "Change Plan", "Cancel Plan", "Extend Terms"],
     Payments: ["View Payments", "Process Refund"],
     "Platform Users": ["View Users", "Suspend User", "Reset Password"],

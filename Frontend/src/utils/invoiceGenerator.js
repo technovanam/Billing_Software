@@ -130,8 +130,12 @@ export const generateInvoiceHTML = (invoice, settings = null, profile = null, op
 
   const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "http://localhost:5173";
   const userId = invoice.userId || invoice.uid || settings?.userId || "";
-  const invoiceId = invoice.id || String(invoice.docId || invoice.invoiceNumber || "").replace(/\//g, "_");
-  const payUrl = invoice.paymentToken ? `${origin}/pay/${invoice.paymentToken}` : userId && invoiceId ?`${origin}/pay/${userId}/${encodeURIComponent(invoiceId)}` : `${origin}/pay/invoice/${encodeURIComponent(invoiceId || "latest")}`;
+  // Pay links name the invoice by its random paymentToken (or by business uid +
+  // random document id); never by the guessable invoice number.
+  const invoiceId = invoice.id || invoice.docId || "";
+  const payUrl = invoice.paymentToken
+    ? `${origin}/pay/${encodeURIComponent(invoice.paymentToken)}`
+    : userId && invoiceId ? `${origin}/pay/${userId}/${encodeURIComponent(invoiceId)}` : "";
 
   const totalRows = [["Taxable Value", fmt(t.taxableAmount)]];
   if (gstOn) {
@@ -292,7 +296,7 @@ export const generateInvoiceHTML = (invoice, settings = null, profile = null, op
       }</div>
       <div style="text-align:right"><div class="b" style="font-size:15px">NET TOTAL : ${fmt(finalTotal)}</div>
         ${showPay && paidAmount > 0 ? `<div style="color:#047857">Paid : ${fmt(paidAmount)}</div><div style="color:#b91c1c" class="b">Balance Due : ${fmt(balanceDue)}</div>` : ""}
-        ${showPay ? `<div style="margin-top:4px">${isPaid ? `<span class="paid">✓ PAID IN FULL</span>` : `<a class="pay" href="${esc(payUrl)}">Pay Now</a>`}</div>` : ""}
+        ${showPay ? `<div style="margin-top:4px">${isPaid ? `<span class="paid">✓ PAID IN FULL</span>` : (payUrl ? `<a class="pay" href="${esc(payUrl)}">Pay Now</a>` : "")}</div>` : ""}
       </div>
     </div>
     <div class="sign">

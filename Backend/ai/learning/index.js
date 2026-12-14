@@ -1,7 +1,7 @@
 // Wires the learning pieces together for the running server.
 const { createStatsStore } = require('./statsStore');
 const { createBillListener } = require('./billListener');
-const { rebuildBusiness, startNightlyRebuild } = require('./rebuild');
+const { rebuildBusiness, startNightlyRebuild, runNightlyRebuild } = require('./rebuild');
 const { createRanking } = require('./ranker');
 const { addPick } = require('./statsModel');
 
@@ -29,6 +29,10 @@ function createLearning({ catalogCache }) {
     },
     startJobs() {
       return startNightlyRebuild({ statsStore });
+    },
+    // One nightly run, for a hosted scheduler (Cloud Functions onSchedule).
+    runNightly() {
+      return runNightlyRebuild({ statsStore });
     },
   };
 }

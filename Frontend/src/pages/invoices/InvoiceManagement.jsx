@@ -608,12 +608,13 @@ const InvoicePreview = ({
     : "http://localhost:5173";
 
   const currentUserId = user?.businessUid || user?.uid || previewData?.userId || previewData?.uid || "";
-  const rawId = previewData?.id || previewData?.invoiceNumber || "";
-  const currentInvoiceId = previewData?.id ? previewData.id : String(rawId).replace(/\//g, "_");
+  const currentInvoiceId = previewData?.id || "";
 
+  // Pay links use the invoice's random token (or uid + random document id),
+  // never the invoice number.
   let razorpayUrl = "";
   if (previewData?.paymentToken) {
-    razorpayUrl = `${origin}/pay/${previewData.paymentToken}`;
+    razorpayUrl = `${origin}/pay/${encodeURIComponent(previewData.paymentToken)}`;
   } else if (currentUserId && currentInvoiceId) {
     razorpayUrl = `${origin}/pay/${currentUserId}/${encodeURIComponent(currentInvoiceId)}`;
   } else if (previewData?.razorpayLink || settings?.systemSettings?.value?.systemConfig?.razorpayLink) {
@@ -621,8 +622,6 @@ const InvoicePreview = ({
     razorpayUrl = baseLink.includes("?")
       ? `${baseLink}&amount=${previewCalcs.total.toFixed(2)}`
       : `${baseLink}?amount=${previewCalcs.total.toFixed(2)}`;
-  } else {
-    razorpayUrl = `${origin}/pay/invoice/${encodeURIComponent(currentInvoiceId || 'latest')}`;
   }
 
   const handleOpenRazorpayCheckout = async (e) => {
@@ -657,7 +656,8 @@ const InvoicePreview = ({
         throw new Error(orderData.error || "Failed to create Razorpay order");
       }
 
-      const keyId = orderData.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID;
+      const keyId = orderData.keyId;
+      if (!keyId) throw new Error("Online payments are not configured on the server.");
 
       if (window.Razorpay) {
         const options = {

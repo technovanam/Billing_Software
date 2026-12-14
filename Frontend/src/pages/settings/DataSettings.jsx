@@ -7,6 +7,7 @@ import { db, auth } from "../../lib/firebase/config";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
+import { invoiceNumberKey } from "../../utils/invoiceNumbers";
 import {
   parseTallyMasters,
   decodeExport,
@@ -45,11 +46,12 @@ async function readAll(uid, name) {
   }
 }
 
-// Writes in batches of 400 (Firestore allows 500 per batch).
+// Writes in batches of 200 operations (an operation is at most 2 writes;
+// Firestore allows 500 writes per batch).
 async function commitAll(ops) {
-  for (let i = 0; i < ops.length; i += 400) {
+  for (let i = 0; i < ops.length; i += 200) {
     const batch = writeBatch(db);
-    for (const op of ops.slice(i, i + 400)) op(batch);
+    for (const op of ops.slice(i, i + 200)) op(batch);
     await batch.commit();
   }
 }
@@ -197,14 +199,38 @@ export default function DataSettings() {
     if (!window.confirm(`Restore ${total} records from the backup of ${String(json.exportedAt).slice(0, 10)}? Records with the same ID are overwritten; records added since the backup are kept.`)) return;
     setBusy("restore");
     try {
+      // Invoice numbers must stay unique: a restored invoice claims its number
+      // in the same batch, and is skipped if another invoice already owns it.
+      const claims = new Map((await getDocs(collection(db, "users", uid, "invoiceNumbers")).catch(() => ({ docs: [] }))).docs.map((c) => [c.id, c.data().invoiceId]));
+      const currentNumbers = new Map((await readAll(uid, "invoices")).map((i) => [i.id, i.invoiceNumber]));
+      let skipped = 0;
       const ops = [];
       for (const name of RESTORE_COLLECTIONS)
         for (const d of json.collections[name] || []) {
           if (!d?.id || typeof d.id !== "string" || d.id.includes("/")) continue;
           const { id, ...data } = d;
-          ops.push((b) => b.set(doc(db, "users", uid, name, id), fromPlain(data, (dt) => Timestamp.fromDate(dt))));
+          const ref = doc(db, "users", uid, name, id);
+          const value = fromPlain(data, (dt) => Timestamp.fromDate(dt));
+          if (name !== "invoices") {
+            ops.push((b) => b.set(ref, value));
+            continue;
+          }
+          const number = String(data.invoiceNumber || "").trim();
+          const key = number && invoiceNumberKey(number);
+          const owner = key ? claims.get(key) : undefined;
+          if (!number || (owner && owner !== id)) {
+            skipped += 1;
+            continue;
+          }
+          const needsClaim = !owner && currentNumbers.get(id) !== number;
+          if (needsClaim) claims.set(key, id);
+          ops.push((b) => {
+            if (needsClaim) b.set(doc(db, "users", uid, "invoiceNumbers", key), { invoiceId: id, invoiceNumber: number, createdAt: serverTimestamp() });
+            b.set(ref, { ...value, invoiceNumber: number });
+          });
         }
       await commitAll(ops);
+      if (skipped) toastError(`${skipped} invoice(s) were not restored: their number is already used by another invoice.`);
       await addDoc(collection(db, "users", uid, "auditTrail"), { at: serverTimestamp(), clientAt: new Date().toISOString(), by: auth.currentUser?.uid, byEmail: auth.currentUser?.email || "", action: "update", collection: "restore", docId: "", summary: `Restored ${ops.length} records from backup of ${String(json.exportedAt).slice(0, 10)}`, before: null, after: null }).catch(() => {});
       success(`Restored ${ops.length} records. Reloading…`);
       setTimeout(() => window.location.reload(), 1200);

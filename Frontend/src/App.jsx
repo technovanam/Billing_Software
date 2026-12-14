@@ -39,6 +39,7 @@ import TermsPage from "./pages/landing/legal/TermsPage";
 import RefundPage from "./pages/landing/legal/RefundPage";
 import ContactPage from "./pages/landing/legal/ContactPage";
 import ScrollToTop from "./components/ScrollToTop";
+import RouteMeta from "./components/RouteMeta";
 
 import PublicInvoicePayPage from "./pages/pay/PublicInvoicePayPage";
 import TokenPublicPayPage from "./pages/pay/TokenPublicPayPage";
@@ -84,6 +85,7 @@ import MaintenanceMode from "./pages/super-admin/system/MaintenanceMode";
 import MaintenanceGate from "./components/MaintenanceGate";
 import SubscriptionGate, { FeatureGate } from "./components/SubscriptionGate";
 import BillingPage from "./pages/billing/BillingPage";
+import AccountNotice from "./components/AccountNotice";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AIAssistantWidget from "./components/AIAssistantWidget";
 
@@ -127,6 +129,7 @@ export default function App() {
               
                 <Router>
                 <ScrollToTop />
+                <RouteMeta />
                 <ImpersonationBanner />
                 <Routes>
                   {/* Super Admin Public Auth Routes */}
@@ -234,6 +237,7 @@ export default function App() {
                             {/* Page top bar: same height as the sidebar's logo block */}
                             <TopBarSlot className="[--topbar-h:84px] [@media(max-height:820px)]:[--topbar-h:76px]">
                             <div className="px-6 pb-6">
+                            <AccountNotice />
                             <WorkspaceBar />
                             <RouteErrorBoundary>
                             <Routes>

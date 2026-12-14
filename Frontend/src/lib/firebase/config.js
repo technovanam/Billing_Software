@@ -12,25 +12,24 @@ const requiredEnvVars = [
   "VITE_FIREBASE_APP_ID",
 ];
 
+// No built-in fallback: a build without .env must fail loudly instead of
+// quietly talking to some other Firebase project.
 function validateFirebaseConfig() {
   const missing = requiredEnvVars.filter((key) => !import.meta.env[key]?.trim());
   if (missing.length > 0) {
-    if (import.meta.env.PROD) {
-      throw new Error(`Firebase config incomplete. Missing: ${missing.join(", ")}. Set in .env.`);
-    }
-    console.warn("[Firebase] Missing env (ok in dev):", missing.join(", "));
+    throw new Error(`Firebase config incomplete. Missing: ${missing.join(", ")}. Set them in Frontend/.env (see .env.example).`);
   }
 }
 
 validateFirebaseConfig();
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCPBe8NvcAKWW9vvCvcdiWtmyQ2e0zkyiw",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "billing-software-19d79.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "billing-software-19d79",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "billing-software-19d79.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "787511897342",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:787511897342:web:782860a6dbb945696d09af",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);

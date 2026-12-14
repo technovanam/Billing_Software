@@ -9,8 +9,7 @@ export const AuthContext = createContext();
 
 // On the website a person is the owner of their own business, or a team member
 // (accountant / viewer) working in another business's books (Settings -> Team).
-// businessUid is whose data every screen reads and writes. POS cashiers and
-// "wh." warehouse accounts use the separate POS app.
+// businessUid is whose data every screen reads and writes.
 function withRole(u, ws = null) {
     return {
         ...u,

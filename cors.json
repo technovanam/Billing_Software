@@ -1,11 +1,20 @@
 [
   {
     "origin": [
+      "https://billing-software-19d79.firebaseapp.com",
+      "https://billing-software-19d79.web.app",
+      "https://billai.technovanam.com",
       "http://localhost:5173",
       "http://localhost:4173",
       "http://localhost:8080"
     ],
-    "method": ["GET", "POST", "PUT", "DELETE", "HEAD"],
+    "method": [
+      "GET",
+      "POST",
+      "PUT",
+      "DELETE",
+      "HEAD"
+    ],
     "maxAgeSeconds": 3600,
     "responseHeader": [
       "Content-Type",

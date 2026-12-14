@@ -27,8 +27,14 @@ service cloud.firestore {
     function canRead(userId) {
       return isOwner(userId) || isMember(userId);
     }
+    // A suspended business (subscription ended) keeps read access, so it can
+    // still see and export its data, but cannot create or change anything.
+    function businessActive(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.get('status', 'Active') != 'Suspended';
+    }
     function canWrite(userId) {
       return (isOwner(userId) || (isMember(userId) && get(teamPath(userId)).data.role == 'accountant'))
+        && businessActive(userId)
         && hasAccess(userId);
     }
     // Free trial + autopay (Backend/billing/subscription.js). Accounts made
@@ -63,96 +69,110 @@ service cloud.firestore {
       return s is string && s.size() <= maxLen;
     }
 
+    // Business profile fields the owner may set (Settings -> Business / Bank).
+    // Plan, status, feature switches and every other field are set only by
+    // platform admins or the backend.
+    function ownerProfileFields() {
+      return ['companyName', 'ownerName', 'phone', 'gstin', 'address', 'city', 'state', 'pincode', 'logoURL', 'bank', 'updatedAt'];
+    }
+    function validProfile(d) {
+      return isValidString(d.get('companyName', ''), 200)
+        && isValidString(d.get('ownerName', ''), 200)
+        && isValidString(d.get('phone', ''), 20)
+        && isValidString(d.get('gstin', ''), 20)
+        && isValidString(d.get('address', ''), 500)
+        && isValidString(d.get('city', ''), 100)
+        && isValidString(d.get('state', ''), 100)
+        && isValidString(d.get('pincode', ''), 10)
+        && isValidString(d.get('logoURL', ''), 1000)
+        && (!('bank' in d) || (d.bank is map && d.bank.size() <= 10));
+    }
+
+    // Invoice numbers are unique per business: creating an invoice (or
+    // changing its number) must claim users/{uid}/invoiceNumbers/{number}
+    // in the same write, and a claim can never be changed or removed.
+    function numberKey(n) {
+      return n.replace('/', '_');
+    }
+    function claimsNumber(userId, invoiceId, n) {
+      return n is string && n.size() > 0 && n.size() <= 60
+        && existsAfter(/databases/$(database)/documents/users/$(userId)/invoiceNumbers/$(numberKey(n)))
+        && getAfter(/databases/$(database)/documents/users/$(userId)/invoiceNumbers/$(numberKey(n))).data.invoiceId == invoiceId;
+    }
+
     // -------------------------------------------------------------------------
-    // Admin Role-Based Access Control (RBAC) Helpers
+    // Platform admins (Super Admin portal)
     // -------------------------------------------------------------------------
-    // Platform admins are exactly the documents in adminUsers/{uid}
-    // (created in the Firebase console or from the Admin Users page).
+    // Platform admins are exactly the documents in adminUsers/{uid}, and only
+    // in a session that passed 2FA in the last 12 hours: the backend
+    // (Backend/superAdmin/mfa.js) issues those sessions with adminMfa /
+    // adminMfaAt claims. A password alone gives no admin access.
+    function hasAdminMfa() {
+      return request.auth.token.get('adminMfa', false) == true
+        && request.time.toMillis() < request.auth.token.get('adminMfaAt', 0) * 1000 + 43200000;
+    }
     function isAdmin() {
       return isAuthenticated()
+        && hasAdminMfa()
         && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
         && get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.get('status', 'Active') != 'Suspended';
     }
-
     function getAdminRole() {
       return get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role;
     }
-
     function isSuperAdmin() {
       return isAdmin() && getAdminRole() == "Super Admin";
     }
-
+    // Permissions are set per role in Security -> Roles & Permissions.
+    // Reading a business's books needs "View Business Data"; invoices and
+    // payments also open with "View Payments". Super Admin has every permission.
     function hasPermission(permissionName) {
       return isAdmin() && (
         getAdminRole() == "Super Admin" ||
         get(/databases/$(database)/documents/adminRoles/$(getAdminRole())).data.permissions.get(permissionName, false) == true
       );
     }
-
-    // Warehouse: allows a linked reader (e.g., a warehouse operator) read access
-    function isLinkedWarehouseReader(userId) {
-      return isOwner(userId);
+    function adminReadsBooks() {
+      return hasPermission('View Business Data');
     }
-
-    // -------------------------------------------------------------------------
-    // POS cashiers: signed in with a backend-issued custom token carrying
-    // role, businessUid and cashierId claims. A session is valid only while the
-    // cashier is active and was signed in after the last revocation
-    // (PIN change, deactivation, device removal set validAfterSec).
-    // -------------------------------------------------------------------------
-    function isCashierOf(userId) {
-      return isAuthenticated()
-        && request.auth.token.get('role', '') == 'cashier'
-        && request.auth.token.get('businessUid', '') == userId
-        && cashierSessionValid(userId);
+    function adminReadsMoney() {
+      return hasPermission('View Payments') || hasPermission('View Business Data');
     }
-    function cashierSessionValid(userId) {
-      let secret = get(/databases/$(database)/documents/users/$(userId)/cashierSecrets/$(request.auth.token.cashierId)).data;
-      return secret.get('active', true) != false
-        && request.auth.token.auth_time > secret.get('validAfterSec', 0);
-    }
-    function isOwnCashierId() {
-      return request.auth.token.get('cashierId', '');
-    }
-    function isPosBill(data) {
-      return data.get('source', '') == 'POS Counter Terminal';
+    // Entries an admin writes from the browser must name that admin.
+    function namesThisAdmin() {
+      return request.resource.data.get('adminUid', '') == request.auth.uid;
     }
 
     // -------------------------------------------------------------------------
     // Tenant Businesses and Subcollections
     // -------------------------------------------------------------------------
     match /users/{userId} {
-      // Cashiers read the business profile (name, logo) for receipts.
-      allow read: if canRead(userId) || isAdmin() || isCashierOf(userId);
+      allow read: if canRead(userId) || hasPermission('View Businesses');
       
-      // Profile write only with validated fields (no arbitrary client data)
+      // Created once at sign-up, with validated profile fields only.
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
           'companyName', 'ownerName', 'phone', 'gstin', 'address',
           'city', 'state', 'pincode', 'logoURL', 'createdAt', 'billingModel'
         ])
         // The trial is counted from createdAt, so it must be the server's time.
+        // Profiles made from the browser always start as a trial; accounts we
+        // create for companies (Backend: npm run create-account) use the Admin SDK.
         && request.resource.data.createdAt == request.time
         && request.resource.data.billingModel == 'trial'
-        && isValidString(request.resource.data.get('companyName', ''), 200)
-        && isValidString(request.resource.data.get('ownerName', ''), 200)
-        && isValidString(request.resource.data.get('phone', ''), 20)
-        && isValidString(request.resource.data.get('gstin', ''), 20)
-        && isValidString(request.resource.data.get('address', ''), 500)
-        && isValidString(request.resource.data.get('city', ''), 100)
-        && isValidString(request.resource.data.get('state', ''), 100)
-        && isValidString(request.resource.data.get('pincode', ''), 10)
-        && isValidString(request.resource.data.get('logoURL', ''), 1000);
-      
-      allow update: if 
-        (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'planName', 'subscriptionExpiry', 'totalSales', 'usersCount', 'branchesCount', 'billingModel', 'billing', 'createdAt', 'lifecycleAuto'])) 
+        && validProfile(request.resource.data);
+
+      allow update: if
+        (isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(ownerProfileFields())
+          && validProfile(request.resource.data))
         || hasPermission('Edit Business') 
-        || hasPermission('Suspend Business') 
-        || hasPermission('Activate Business') 
-        || hasPermission('Extend Terms');
+        || ((hasPermission('Suspend Business') || hasPermission('Activate Business'))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        || (hasPermission('Extend Terms')
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscriptionExpiry', 'updatedAt']));
       allow delete: if hasPermission('Delete Business');
 
-      // Subcollections: tenant owner or platform admin
       match /team/{email} {
         allow read: if isOwner(userId) || (isMember(userId) && email == request.auth.token.email.lower());
         allow create, update: if isOwner(userId)
@@ -162,191 +182,164 @@ service cloud.firestore {
         allow delete: if isOwner(userId);
       }
       match /customers/{docId} {
-        allow read: if canRead(userId) || isAdmin() || isCashierOf(userId);
-        allow create: if canWrite(userId) || isCashierOf(userId);
-        allow update, delete: if canWrite(userId);
-      }
-      match /products/{docId} {
-        allow read: if canRead(userId) || isAdmin() || isCashierOf(userId);
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
+      match /products/{docId} {
+        allow read: if canRead(userId) || adminReadsBooks();
+        allow write: if canWrite(userId);
+      }
+      // Issued invoices are never deleted (GST record keeping): cancel them
+      // instead (status "Cancelled").
       match /invoices/{docId} {
-        // Cashiers see only POS bills and create them in their own name.
-        allow read: if canRead(userId) || isAdmin() || (isCashierOf(userId) && isPosBill(resource.data));
+        allow read: if canRead(userId) || adminReadsMoney();
         allow create: if canWrite(userId)
-          || (isCashierOf(userId) && isPosBill(request.resource.data) && request.resource.data.get('cashier', '') == isOwnCashierId());
-        allow update, delete: if canWrite(userId);
+          && claimsNumber(userId, docId, request.resource.data.get('invoiceNumber', ''));
+        allow update: if canWrite(userId)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['invoiceNumber'])
+              || claimsNumber(userId, docId, request.resource.data.invoiceNumber));
+        allow delete: if false;
+      }
+      match /invoiceNumbers/{key} {
+        allow read: if canRead(userId);
+        allow create: if canWrite(userId)
+          && request.resource.data.keys().hasOnly(['invoiceId', 'invoiceNumber', 'createdAt'])
+          && request.resource.data.invoiceId is string
+          && request.resource.data.invoiceNumber is string
+          && numberKey(request.resource.data.invoiceNumber) == key;
+        allow update, delete: if false;
       }
       match /payments/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsMoney();
         allow write: if canWrite(userId);
       }
       match /expenses/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /recurringInvoices/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
-      // Was readable by anyone (including plain-text cashier PINs); owner/admin only now.
       match /settings/{docId} {
-        allow read: if canRead(userId) || isAdmin();
-        allow write: if isOwner(userId);
+        allow read: if canRead(userId) || adminReadsBooks();
+        allow write: if isOwner(userId) && businessActive(userId);
       }
       // Accounting (Tally-style): GST vouchers, suppliers, journals, ledgers.
       match /advanceReceipts/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /priceLists/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow create, update: if canWrite(userId) && planAllows(userId, 'inventory');
         allow delete: if canWrite(userId);
       }
       match /cheques/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /quotations/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /salesOrders/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /purchaseOrders/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /creditNotes/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /debitNotes/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /purchases/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /suppliers/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /journals/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /ledgers/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /stockJournals/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       // Edit log: append-only. Nobody (not even the owner) can change or delete
       // an entry from the app; the entry must name the signed-in user.
       match /auditTrail/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow create: if canWrite(userId) && request.resource.data.by == request.auth.uid;
         allow update, delete: if false;
       }
       match /budgets/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       match /costCentres/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
       // Payroll holds salaries and IDs: owner only, not platform admins.
       match /employees/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && businessActive(userId);
       }
       match /payrollRuns/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && businessActive(userId);
       }
       match /deliveryChallans/{docId} {
-        allow read: if canRead(userId) || isAdmin();
+        allow read: if canRead(userId) || adminReadsBooks();
         allow write: if canWrite(userId);
       }
 
-      // Warehouse / Godown collections
+      // Stock on hand per godown (read by Inventory reports).
       match /stock/{docId} {
-        allow read, write: if isOwner(userId);
-      }
-      match /stockMovements/{docId} {
-        allow read:   if isOwner(userId);
-        allow create: if isOwner(userId);
-        allow update, delete: if false;   // movements are immutable
-      }
-      match /damaged_stock/{docId} {
-        allow read, write: if isOwner(userId) || isLinkedWarehouseReader(userId);
-      }
-      match /damagedStock/{docId} {
-        allow read, write: if isOwner(userId) || isLinkedWarehouseReader(userId);
-      }
-      match /barcodeIndex/{barcode} {
-        allow read: if isOwner(userId) || isLinkedWarehouseReader(userId);
-        allow write: if isOwner(userId);
+        allow read: if canRead(userId) || adminReadsBooks();
+        allow write: if isOwner(userId) && businessActive(userId);
       }
       match /staff/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId) || hasPermission('View Users');
+        allow write: if isOwner(userId) && businessActive(userId);
         // Platform admins may only flip a staff member's status.
         allow update: if hasPermission('Suspend User')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       }
-      match /cashiers/{docId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId);
-      }
       match /branches/{docId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || hasPermission('Edit Business');
+        allow read: if isOwner(userId) || hasPermission('View Businesses');
+        allow write: if (isOwner(userId) && businessActive(userId)) || hasPermission('Edit Business');
       }
       match /godowns/{docId} {
-        allow read: if canRead(userId) || isAdmin();
-        allow write: if isOwner(userId) || hasPermission('Edit Business');
-      }
-      match /terminals/{docId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || hasPermission('Edit Business');
+        allow read: if canRead(userId) || hasPermission('View Businesses');
+        allow write: if (isOwner(userId) && businessActive(userId)) || hasPermission('Edit Business');
       }
       // AI command audit trail: written only by the backend (Admin SDK).
       match /aiLogs/{docId} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || hasPermission('View Analytics');
         allow write: if false;
       }
       // AI learning statistics: built only by the backend (Admin SDK).
       match /aiStats/{docId} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || hasPermission('View Analytics');
         allow write: if false;
       }
-
-      // POS shifts: written only by the backend (one open shift per cashier
-      // and per counter is enforced there). Cashiers read their own.
-      match /posShifts/{shiftId} {
-        allow read: if isOwner(userId) || isAdmin()
-          || (isCashierOf(userId) && resource.data.cashierId == isOwnCashierId());
-        allow write: if false;
-      }
-      match /posShiftLocks/{lockId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if false;
-      }
-      // PIN hashes and lockout state: backend only, never readable by clients.
-      match /cashierSecrets/{cashierId} {
-        allow read, write: if false;
-      }
-      // Login attempts and session revocations.
-      match /securityLogs/{logId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if false;
-      }
+      // Anything else under a business (e.g. gspCredentials: GST portal /
+      // e-invoice logins) is backend-only: the default deny below applies.
     }
 
     // -------------------------------------------------------------------------
@@ -362,24 +355,36 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
     
+    // Admin 2FA secrets: backend only.
+    match /adminSecrets/{adminId} {
+      allow read, write: if false;
+    }
+
+    // Append-only; an entry written from the browser must name the signed-in
+    // admin and carry the server's time. The backend writes the rest.
     match /auditLogs/{logId} {
       allow read: if isAdmin();
-      allow create: if isAdmin();
+      allow create: if isAdmin() && namesThisAdmin() && request.resource.data.timestamp == request.time;
       allow update, delete: if false;
     }
 
     match /loginActivity/{docId} {
-      allow read, create: if isAdmin();
+      allow read: if isAdmin();
+      allow create: if isAdmin() && namesThisAdmin();
       allow update, delete: if false;
     }
 
+    // An admin records and ends their own sessions; a Super Admin can end any.
     match /activeSessions/{docId} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow create: if isAdmin() && namesThisAdmin();
+      allow update: if isAdmin() && resource.data.get('adminUid', '') == request.auth.uid && namesThisAdmin();
+      allow delete: if isSuperAdmin() || (isAdmin() && resource.data.get('adminUid', '') == request.auth.uid);
     }
 
     match /subscriptionPlans/{planId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasPermission('Change Plan');
     }
 
     match /supportTickets/{ticketId} {
@@ -391,56 +396,49 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Public: maintenance banner and site settings shown to everyone.
     match /system/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasPermission('Edit Gateway & SMTP');
     }
 
     match /systemBackups/{docId} {
       // Records are written only by the backend after a real export.
-      allow read: if isAdmin();
+      allow read: if isSuperAdmin();
       allow write: if false;
     }
 
     match /analytics/{docId} {
-      allow read, write: if isAdmin();
+      allow read: if hasPermission('View Analytics');
+      allow write: if false; // built by the backend
     }
 
     match /coupons/{couponId} {
-      allow read, write: if isAdmin();
+      allow read, write: if hasPermission('Change Plan');
     }
 
     // -------------------------------------------------------------------------
     // Collection Group Queries for Super Admin
     // -------------------------------------------------------------------------
     match /{path=**}/invoices/{docId} {
-      allow read: if isAdmin();
+      allow read: if adminReadsMoney();
     }
     match /{path=**}/payments/{docId} {
-      allow read: if isAdmin();
+      allow read: if adminReadsMoney();
     }
     match /{path=**}/customers/{docId} {
-      allow read: if isAdmin();
+      allow read: if adminReadsBooks();
     }
     match /{path=**}/branches/{docId} {
-      allow read: if isAdmin();
+      allow read: if hasPermission('View Businesses');
     }
     match /{path=**}/godowns/{docId} {
-      allow read: if isAdmin();
-    }
-    match /{path=**}/terminals/{docId} {
-      allow read: if isAdmin();
+      allow read: if hasPermission('View Businesses');
     }
     match /{path=**}/staff/{docId} {
-      allow read: if isAdmin();
-    }
-    match /{path=**}/cashiers/{docId} {
-      allow read: if isAdmin();
+      allow read: if hasPermission('View Users');
     }
 
-    // -------------------------------------------------------------------------
-    // Default deny: no other collections or paths are accessible
-    // -------------------------------------------------------------------------
     // Lets a team member find the businesses that added their (verified) email.
     match /teamInvites/{email}/owners/{ownerUid} {
       allow read: if isAuthenticated()
@@ -453,6 +451,9 @@ service cloud.firestore {
       allow delete: if isOwner(ownerUid);
     }
 
+    // -------------------------------------------------------------------------
+    // Default deny: no other collections or paths are accessible
+    // -------------------------------------------------------------------------
     match /{document=**} {
       allow read, write: if false;
     }

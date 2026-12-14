@@ -12,6 +12,8 @@ const env = {
   EINVOICE_PASSWORD: 'pw',
 };
 
+const taxpayer = { gstin: '33AMWPB2116Q1ZS', username: 'api_user', password: 'pw' };
+const seller = { SellerDtls: { Gstin: taxpayer.gstin } };
 const reply = (status, body) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 
 test('not configured lists the missing settings and sends nothing', async () => {
@@ -31,7 +33,7 @@ test('logs in, posts the invoice and returns the IRN details', async () => {
     if (url.endsWith('/auth')) return reply(200, { Status: 1, Data: { AuthToken: 'tok' } });
     return reply(200, { Status: 1, Data: { Irn: 'abc123', AckNo: 112010000000123, AckDt: '2026-10-07 12:00:00', SignedQRCode: 'qr', SignedInvoice: 'sig' } });
   };
-  const r = await generateIrn({ Version: '1.1' }, { env, fetchImpl });
+  const r = await generateIrn({ Version: '1.1', ...seller }, { env, taxpayer, fetchImpl });
   assert.equal(r.irn, 'abc123');
   assert.equal(r.ackNo, '112010000000123');
   assert.equal(calls[1].headers.AuthToken, 'tok');
@@ -43,5 +45,16 @@ test('IRP validation errors come back readable', async () => {
     url.endsWith('/auth')
       ? reply(200, { Data: { AuthToken: 'tok' } })
       : reply(200, { Status: 0, ErrorDetails: [{ ErrorCode: '2150', ErrorMessage: 'Duplicate IRN' }] });
-  await assert.rejects(generateIrn({}, { env, fetchImpl }), (err) => err instanceof GspError && /2150: Duplicate IRN/.test(err.message));
+  await assert.rejects(generateIrn(seller, { env, taxpayer, fetchImpl }), (err) => err instanceof GspError && /2150: Duplicate IRN/.test(err.message));
+});
+
+test('refuses without the business credentials, or for another GSTIN', async () => {
+  let called = false;
+  const fetchImpl = () => { called = true; };
+  await assert.rejects(generateIrn(seller, { env, fetchImpl }), (err) => err instanceof GspError && /Settings/.test(err.message));
+  await assert.rejects(
+    generateIrn({ SellerDtls: { Gstin: '29ABCDE1234F1Z5' } }, { env, taxpayer, fetchImpl }),
+    (err) => err instanceof GspError && /does not match/.test(err.message)
+  );
+  assert.equal(called, false);
 });

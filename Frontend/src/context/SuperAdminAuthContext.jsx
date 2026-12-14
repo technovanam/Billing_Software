@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import PropTypes from "prop-types";
-import { signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged } from "firebase/auth";
+import { signInWithEmailAndPassword, signInWithCustomToken, signOut as firebaseSignOut, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, collection, addDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../lib/firebase/config";
+import { adminMfaRequest, hasFreshAdminMfa, AdminMfaError } from "../lib/adminMfa";
 
 // Removed superAdminService import as we write logs directly to Firestore
 
@@ -23,6 +24,7 @@ export function useSuperAdminAuth() {
       isImpersonating: false,
       login: async () => { throw new Error("SuperAdminAuthProvider not configured"); },
       verify2FA: async () => false,
+      startEnrollment: async () => { throw new Error("SuperAdminAuthProvider not configured"); },
       logout: () => {},
       startImpersonation: () => {},
       stopImpersonation: () => {},
@@ -52,6 +54,7 @@ export function SuperAdminAuthProvider({ children }) {
     if (adminUser) {
       // 1. Audit Log
       addDoc(collection(db, "auditLogs"), {
+      adminUid: auth.currentUser?.uid || "",
         action: "ADMIN_LOGOUT",
         module: "Super Admin Session",
         targetId: adminUser.uid || adminUser.email,
@@ -96,9 +99,15 @@ export function SuperAdminAuthProvider({ children }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        // Platform admins are exactly the active docs in adminUsers/{uid};
-        // business owners cannot read that collection, so a denied read means "not an admin".
+        // Only a session that passed 2FA (adminMfa claim, see lib/adminMfa.js)
+        // counts as an admin session. A password-only session does not, and
+        // firestore.rules refuses it admin data anyway.
         try {
+          if (!(await hasFreshAdminMfa(user))) {
+            setAdminUser(null);
+            setAuthInitialized(true);
+            return;
+          }
           const docSnap = await getDoc(doc(db, "adminUsers", user.uid));
           const data = docSnap.exists() ? docSnap.data() : null;
           setAdminUser(data && data.status !== "Suspended" ? { uid: user.uid, email: user.email, ...data } : null);
@@ -121,36 +130,58 @@ export function SuperAdminAuthProvider({ children }) {
     const res = await signInWithEmailAndPassword(auth, trimmedEmail, password);
     const user = res.user;
 
-    // Verify role: any active adminUsers/{uid} doc (Super Admin, Finance Admin, ...).
-    let profile = null;
+    // Ask the backend whether this account is an active platform admin and
+    // whether 2FA is set up. (adminUsers itself is unreadable before 2FA.)
+    let status;
     try {
-      const docSnap = await getDoc(doc(db, "adminUsers", user.uid));
-      if (docSnap.exists() && docSnap.data().status !== "Suspended") {
-        profile = { uid: user.uid, email: user.email, name: "Admin", ...docSnap.data() };
-      }
+      status = await adminMfaRequest("status");
     } catch (e) {
-      // Denied read: not a platform admin.
+      await firebaseSignOut(auth);
+      if (e instanceof AdminMfaError && e.status === 403) {
+        throw new Error("You do not have permission to access the Super Admin Portal.");
+      }
+      throw new Error(e.message || "Could not reach the server to verify your admin account.");
     }
 
-    if (!profile) {
-       await firebaseSignOut(auth);
-       throw new Error("You do not have permission to access the Super Admin Portal.");
+    // 2FA is required for every platform admin.
+    setPendingAdmin({ uid: user.uid, email: user.email, name: status.name || "Admin", role: status.role, enrolled: status.enrolled });
+    setIs2FAPending(true);
+    return { require2FA: true };
+  }, []);
+
+  // First sign-in: creates the secret to add to an authenticator app.
+  const startEnrollment = useCallback(async () => {
+    if (!pendingAdmin) throw new Error("No pending login session found.");
+    return adminMfaRequest("enroll");
+  }, [pendingAdmin]);
+
+  const verify2FA = useCallback(async (code) => {
+    if (!pendingAdmin) throw new Error("No pending login session found.");
+    const sanitizedCode = (code || "").replace(/\s/g, "");
+    if (!/^\d{6}$/.test(sanitizedCode)) {
+      throw new Error("Enter the 6-digit code from your authenticator app.");
     }
 
-    if (profile.twoFactorEnabled) {
-      setPendingAdmin(profile);
-      setIs2FAPending(true);
-      return { require2FA: true };
-    }
+    // The backend checks the code and returns a session carrying the 2FA claims.
+    const { customToken } = await adminMfaRequest("verify", { code: sanitizedCode });
+    const cred = await signInWithCustomToken(auth, customToken);
 
+    const docSnap = await getDoc(doc(db, "adminUsers", cred.user.uid));
+    if (!docSnap.exists() || docSnap.data().status === "Suspended") {
+      await firebaseSignOut(auth);
+      throw new Error("You do not have permission to access the Super Admin Portal.");
+    }
+    const profile = { uid: cred.user.uid, email: cred.user.email || pendingAdmin.email, name: "Admin", ...docSnap.data() };
     setAdminUser(profile);
+
     // 1. Audit Log
     addDoc(collection(db, "auditLogs"), {
+      adminUid: auth.currentUser?.uid || "",
       action: "ADMIN_LOGIN",
       module: "Super Admin Portal",
       targetId: profile.uid || "Unknown",
       targetName: "Platform",
-      details: `Authenticated via Firebase Auth (${profile.email})`,
+      details: `2FA Verified successfully for ${profile.email}`,
       adminName: profile.name || "Admin",
       adminEmail: profile.email,
       timestamp: serverTimestamp()
@@ -158,56 +189,9 @@ export function SuperAdminAuthProvider({ children }) {
 
     // 2. Login Activity
     addDoc(collection(db, "loginActivity"), {
+      adminUid: auth.currentUser?.uid || "",
       admin: profile.email,
-      ip: "Auto-detected", // Note: In a real app, retrieve via an API
-      device: navigator.platform || "Unknown",
-      browser: navigator.userAgent || "Unknown",
-      result: "Success",
-      createdAt: new Date().toLocaleString(),
-      timestamp: serverTimestamp()
-    }).catch(console.error);
-
-    // 3. Active Sessions
-    addDoc(collection(db, "activeSessions"), {
-      admin: profile.email,
-      ip: "Auto-detected",
-      device: navigator.platform || "Unknown",
-      browser: navigator.userAgent || "Unknown",
-      current: true,
-      loginTime: new Date().toLocaleString(),
-      lastActivity: "Just now",
-      timestamp: serverTimestamp()
-    }).then(docRef => {
-        localStorage.setItem("superAdminSessionId", docRef.id);
-    }).catch(console.error);
-
-    return { success: true };
-  }, []);
-
-  const verify2FA = useCallback((code) => {
-    if (!pendingAdmin) throw new Error("No pending login session found.");
-    const sanitizedCode = (code || "").trim();
-    if (sanitizedCode.length < 6) {
-      throw new Error("Invalid 2FA code.");
-    }
-    setAdminUser(pendingAdmin);
-    
-    // 1. Audit Log
-    addDoc(collection(db, "auditLogs"), {
-      action: "ADMIN_LOGIN",
-      module: "Super Admin Portal",
-      targetId: pendingAdmin.uid || "Unknown",
-      targetName: "Platform",
-      details: `2FA Verified successfully for ${pendingAdmin.email}`,
-      adminName: pendingAdmin.name || "Admin",
-      adminEmail: pendingAdmin.email,
-      timestamp: serverTimestamp()
-    }).catch(console.error);
-
-    // 2. Login Activity
-    addDoc(collection(db, "loginActivity"), {
-      admin: pendingAdmin.email,
-      ip: "Auto-detected (2FA)",
+      ip: "Recorded by server",
       device: navigator.platform || "Unknown",
       browser: navigator.userAgent || "Unknown",
       result: "Success (2FA)",
@@ -217,8 +201,9 @@ export function SuperAdminAuthProvider({ children }) {
 
     // 3. Active Sessions
     addDoc(collection(db, "activeSessions"), {
-      admin: pendingAdmin.email,
-      ip: "Auto-detected (2FA)",
+      adminUid: auth.currentUser?.uid || "",
+      admin: profile.email,
+      ip: "Recorded by server",
       device: navigator.platform || "Unknown",
       browser: navigator.userAgent || "Unknown",
       current: true,
@@ -267,6 +252,7 @@ export function SuperAdminAuthProvider({ children }) {
     );
 
     addDoc(collection(db, "auditLogs"), {
+      adminUid: auth.currentUser?.uid || "",
       action: "IMPERSONATION_STARTED",
       module: "Business Account",
       targetId: business.id,
@@ -281,6 +267,7 @@ export function SuperAdminAuthProvider({ children }) {
   const stopImpersonation = useCallback(() => {
     if (impersonatedBusiness) {
       addDoc(collection(db, "auditLogs"), {
+      adminUid: auth.currentUser?.uid || "",
         action: "IMPERSONATION_ENDED",
         module: "Business Account",
         targetId: impersonatedBusiness.id,
@@ -306,6 +293,7 @@ export function SuperAdminAuthProvider({ children }) {
     isImpersonating: !!impersonatedBusiness,
     login,
     verify2FA,
+    startEnrollment,
     logout,
     startImpersonation,
     stopImpersonation,

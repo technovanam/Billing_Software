@@ -1,0 +1,27 @@
+# Bill AI
+
+> Bill AI is web-based GST billing, invoicing and accounting software for Indian businesses, made by TechnoVanam. It runs in the browser at https://billai.technovanam.com.
+
+## What it does
+- GST-compliant invoices (CGST/SGST/IGST, HSN summary, place of supply), quotations, sales orders, delivery challans, credit and debit notes, recurring invoices
+- E-invoicing (IRN generation) and GSTR-1 upload through a GST Suvidha Provider, using each business's own GST login
+- Payment links: customers pay invoices online by UPI or card (Razorpay); payments are recorded automatically
+- Purchases, suppliers, expenses, inventory and stock, payroll
+- Ledgers, journals, cheques, budgets, cost centres and financial reports
+- Team access for accountants and viewers, data import/export (Excel, JSON backup)
+- An AI assistant that drafts invoices and answers questions about the business's data
+
+## Who it is for
+Small and medium businesses in India: retailers, wholesalers, distributors, manufacturers and service businesses.
+
+## Pages
+- [Home](https://billai.technovanam.com/)
+- [Features](https://billai.technovanam.com/features)
+- [Solutions](https://billai.technovanam.com/solutions)
+- [Contact](https://billai.technovanam.com/contact)
+- [Privacy Policy](https://billai.technovanam.com/privacy)
+- [Terms & Conditions](https://billai.technovanam.com/terms)
+- [Refund Policy](https://billai.technovanam.com/refund-policy)
+
+## Company
+TechnoVanam – https://www.technovanam.in

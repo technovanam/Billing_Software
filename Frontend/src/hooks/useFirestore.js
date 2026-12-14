@@ -12,12 +12,14 @@ import {
   serverTimestamp,
   Timestamp,
   writeBatch,
+  runTransaction,
 } from "firebase/firestore";
 import { db, auth } from "../lib/firebase/config";
 import { AuthContext } from "../context/AuthContext";
 import { cacheKeyFor, readCache, writeCache } from "../lib/dataCache";
 import { DATED_COLLECTIONS, lockViolation } from "../utils/yearEnd.js";
 import { guardPlanLimit } from "../lib/planGuard";
+import { invoiceNumberKey, DuplicateInvoiceNumberError } from "../utils/invoiceNumbers.js";
 
 // Signed-in business owner's UID, or null when no real session exists.
 // Never falls back to localStorage-guessed UIDs.
@@ -457,15 +459,29 @@ export const useInvoices = (options = {}) => {
   };
 
   // Never writes to a placeholder store; reports failure to the caller.
+  // Creates the invoice and claims its number in one transaction, so two
+  // people billing at the same time can never issue the same number.
   const addInvoice = useCallback(
     async (payload) => {
       if (!uid) return { success: false, error: "You are signed out. Please sign in again." };
       const token = payload.paymentToken || generateToken();
+      const invoiceNumber = String(payload.invoiceNumber || "").trim();
+      if (!invoiceNumber) return { success: false, error: "The invoice needs an invoice number." };
       try {
-        const ref = await addDocA(uid, "invoices", {
-          ...sanitizeForFirestore({ ...payload, userId: uid, paymentToken: token }),
+        const data = {
+          ...sanitizeForFirestore({ ...payload, invoiceNumber, userId: uid, paymentToken: token }),
           createdAt: serverTimestamp(),
+        };
+        await guardLock(uid, "invoices", { after: data });
+        const ref = doc(collection(db, "users", uid, "invoices"));
+        const claimRef = doc(db, "users", uid, "invoiceNumbers", invoiceNumberKey(invoiceNumber));
+        await runTransaction(db, async (tx) => {
+          const claim = await tx.get(claimRef);
+          if (claim.exists()) throw new DuplicateInvoiceNumberError(invoiceNumber);
+          tx.set(claimRef, { invoiceId: ref.id, invoiceNumber, createdAt: serverTimestamp() });
+          tx.set(ref, data);
         });
+        writeAudit(uid, "create", "invoices", ref.id, { after: data });
         return { success: true, id: ref.id };
       } catch (err) {
         console.error("addInvoice failed:", err);
@@ -475,25 +491,48 @@ export const useInvoices = (options = {}) => {
     [uid]
   );
 
+  // A changed invoice number is claimed in the same transaction as the update.
   const editInvoice = useCallback(
     async (id, patch) => {
       if (!uid) return { success: false };
       const existing = all.find((i) => i.id === id);
       const token = patch.paymentToken || existing?.paymentToken || generateToken();
       const patchWithMeta = { ...patch, userId: uid, paymentToken: token };
+      if (patchWithMeta.invoiceNumber !== undefined) patchWithMeta.invoiceNumber = String(patchWithMeta.invoiceNumber).trim();
       const data = sanitizeForFirestore(patchWithMeta);
-      await updateDocA(uid, "invoices", id, data);
+      const newNumber = data.invoiceNumber;
+      if (newNumber !== undefined && (!existing || existing.invoiceNumber !== newNumber)) {
+        if (!newNumber) throw new Error("The invoice needs an invoice number.");
+        const before = await readForAudit(uid, "invoices", id);
+        await guardLock(uid, "invoices", { before, patch: data });
+        const ref = doc(db, "users", uid, "invoices", id);
+        const claimRef = doc(db, "users", uid, "invoiceNumbers", invoiceNumberKey(newNumber));
+        await runTransaction(db, async (tx) => {
+          const current = await tx.get(ref);
+          if (current.exists() && current.data().invoiceNumber !== newNumber) {
+            const claim = await tx.get(claimRef);
+            if (claim.exists() && claim.data().invoiceId !== id) throw new DuplicateInvoiceNumberError(newNumber);
+            if (!claim.exists()) tx.set(claimRef, { invoiceId: id, invoiceNumber: newNumber, createdAt: serverTimestamp() });
+          }
+          tx.update(ref, data);
+        });
+        writeAudit(uid, "update", "invoices", id, { before, after: { ...(before || {}), ...data } });
+      } else {
+        await updateDocA(uid, "invoices", id, data);
+      }
       setAll((prev) => prev.map((i) => (i.id === id ? { ...i, ...patchWithMeta } : i)));
       return { success: true };
     },
     [uid, all, setAll]
   );
 
+  // Issued invoices are kept for GST records (firestore.rules refuse deletes):
+  // "removing" one cancels it.
   const removeInvoice = useCallback(
     async (id) => {
       if (!uid) return { success: false };
-      await deleteDocA(uid, "invoices", id);
-      setAll((prev) => prev.filter((i) => i.id !== id));
+      await updateDocA(uid, "invoices", id, { status: "Cancelled", cancelledAt: new Date().toISOString() });
+      setAll((prev) => prev.map((i) => (i.id === id ? { ...i, status: "Cancelled" } : i)));
       return { success: true };
     },
     [uid, setAll]
@@ -962,7 +1001,7 @@ export const useSettings = () => {
 };
 
 // Stock on hand — users/{uid}/stock (one doc per product per godown, written by
-// the POS / warehouse app). Read-only here.
+// earlier stock tools; only the owner can change it). Read-only here.
 export const useStockLevels = () => {
   const { all, loading, error } = useLiveCollection("stock");
   return { stock: all, loading, error };

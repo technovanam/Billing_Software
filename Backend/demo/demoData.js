@@ -11,6 +11,11 @@ const crypto = require('crypto');
 const gst = require('../lib/gst');
 
 const SAMPLE_COLLECTIONS = ['customers', 'products', 'invoices', 'payments', 'expenses'];
+// Each invoice number is claimed in users/{uid}/invoiceNumbers (see
+// Frontend/src/utils/invoiceNumbers.js and firestore.rules); sample claims go
+// with the sample invoices.
+const CLAIMS = 'invoiceNumbers';
+const numberKey = (n) => String(n).replace(/\//g, '_');
 const DECLARATION = 'We declare that this invoice shows the actual price of the goods Described and that all Particulars are true and correct.';
 
 // GSTIN check digit (same algorithm as Frontend/src/chatbot/gstin.js)
@@ -234,7 +239,7 @@ async function commitInChunks(db, ops) {
 /** Removes every document marked `sample: true` from the account. */
 async function clearSampleData(db, uid) {
   let removed = 0;
-  for (const name of SAMPLE_COLLECTIONS) {
+  for (const name of [...SAMPLE_COLLECTIONS, CLAIMS]) {
     const snap = await db.collection('users').doc(uid).collection(name).where('sample', '==', true).get();
     await commitInChunks(db, snap.docs.map((d) => (b) => b.delete(d.ref)));
     removed += snap.size;
@@ -250,6 +255,9 @@ async function seedSampleData(db, uid, seller, now = new Date()) {
   const ops = [];
   for (const name of SAMPLE_COLLECTIONS) {
     for (const { id, data: doc } of data[name]) ops.push((b) => b.set(user.collection(name).doc(id), name === 'invoices' ? { ...doc, userId: uid } : doc));
+  }
+  for (const { id, data: inv } of data.invoices) {
+    ops.push((b) => b.set(user.collection(CLAIMS).doc(numberKey(inv.invoiceNumber)), { invoiceId: id, invoiceNumber: inv.invoiceNumber, sample: true, createdAt: inv.createdAt }));
   }
   await commitInChunks(db, ops);
   return Object.fromEntries(SAMPLE_COLLECTIONS.map((n) => [n, data[n].length]));
