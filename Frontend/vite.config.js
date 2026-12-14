@@ -26,8 +26,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Only self-contained libraries get their own chunk. A catch-all
+          // "vendor" chunk made vendor <-> vendor-react import each other, so one
+          // ran before React existed (blank page: "reading 'createContext'").
           if (id.includes('node_modules')) {
-            if (id.includes('react')) return 'vendor-react';
+            if (/[\/]node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return 'vendor-react';
             if (id.includes('nivo')) return 'vendor-nivo';
             if (id.includes('lucide-react')) return 'vendor-lucide';
             if (id.includes('jspdf')) return 'vendor-jspdf';
@@ -35,7 +38,7 @@ export default defineConfig({
             if (id.includes('firebase')) return 'vendor-firebase';
             if (id.includes('date-fns')) return 'vendor-datefns';
             if (id.includes('lodash')) return 'vendor-lodash';
-            return 'vendor';
+            return undefined;
           }
           // Per-page code splitting (for src/pages/*)
           if (id.includes('/src/pages/')) {
