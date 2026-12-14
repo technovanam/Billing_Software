@@ -2,7 +2,7 @@
 // purchases and debit notes (utils/gstReturns.js).
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, FileJson, AlertTriangle, Landmark, UploadCloud, X, Loader2, CheckCircle2 } from "lucide-react";
+import { Download, FileJson, AlertTriangle, UploadCloud, X, Loader2, CheckCircle2 } from "lucide-react";
 import { authJsonHeaders } from "../../lib/authHeaders";
 import { useBooksData } from "../../hooks/useFirestore";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
@@ -11,6 +11,8 @@ import { parseGstr2b, reconcile2b } from "../../utils/gstr2b.js";
 import { stateName } from "../../utils/gst.js";
 
 import { BACKEND_URL } from "../../lib/backend";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -515,18 +517,16 @@ export default function GstReturnsPage() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Landmark className="w-6 h-6 text-blue-600" /> GST Returns
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">GSTR-1 and GSTR-3B prepared from your invoices, credit notes, purchases and debit notes.</p>
-          </div>
-          <div className="flex items-center gap-2">
+        <TopBar
+          title="GST Returns"
+          subtitle="GSTR-1 and GSTR-3B prepared from your invoices, credit notes, purchases and debit notes."
+          actions={
+            <>
             <label className="text-sm text-gray-600">Return period</label>
-            <input type="month" className={field} value={ym} onChange={(e) => e.target.value && setYm(e.target.value)} />
-          </div>
-        </header>
+            <DateInput type="month" className={field} value={ym} onChange={(e) => e.target.value && setYm(e.target.value)} />
+            </>
+          }
+        />
 
         {!companyProfile?.gstin && (
           <div className="mb-6 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">

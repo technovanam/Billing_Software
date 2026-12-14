@@ -35,3 +35,18 @@ Keep the key private: it has full admin access to the project. Don't commit it, 
 | `scripts/backfill-product-ids.js` | Add `productId` to old bill lines (dry run unless `--apply`) |
 | `scripts/ai-live-eval.js` | Measure the AI command parser |
 | `scripts/export-training-data.js` | Export confirmed AI commands as redacted JSONL |
+
+## Free trial and autopay
+
+New sign-ups get a 3-day free trial (`billing/subscription.js`, `firestore.rules` → `hasAccess`). To start it the owner picks a plan on `/billing` and pays ₹2, which sets up a Razorpay UPI / card autopay mandate; the plan price is charged automatically when the trial ends. Without autopay, or once payments stop, the app is locked and Firestore refuses writes to the books. Accounts created before this feature are not affected.
+
+Setup:
+
+1. Enable **Subscriptions** on your Razorpay account (Dashboard → Subscriptions).
+2. Create plans with a monthly and/or yearly price in Super Admin → Subscription Plans. The backend creates the matching Razorpay plan on first use.
+3. Add a webhook (Razorpay Dashboard → Webhooks) pointing to `https://<backend>/api/payment/webhook` with `RAZORPAY_WEBHOOK_SECRET` as the secret, and tick the `subscription.*` events (authenticated, activated, charged, updated, pending, halted, paused, resumed, cancelled, completed) alongside `payment.captured`.
+4. Set `ALLOWED_ORIGINS` to the website's address(es), comma separated (e.g. `https://kanakkudesk.web.app,https://www.yourdomain.com`). Without it only `localhost` pages can call the API from a browser.
+
+On `/billing` the owner sees the subscription (status, next billing date, next charge), can upgrade (starts now) or downgrade (starts at the next renewal, can be withdrawn), cancel (paid plans run to the end of the period), and open every Razorpay invoice. A failed renewal (`past_due`) keeps working for 7 days while Razorpay retries. Plan changes work for card mandates; Razorpay does not allow them on UPI autopay, and its message is shown.
+
+Invoice payment links (`/pay/<token>`) are recorded only from Razorpay: the checkout signature is checked and the payment fetched from Razorpay (`/api/public/payment/confirm`), or the signed `payment.captured` webhook arrives. Each Razorpay payment is applied once.

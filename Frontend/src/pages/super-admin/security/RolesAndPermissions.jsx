@@ -3,6 +3,7 @@ import { Shield, Save, Loader2 } from "lucide-react";
 import { useAdminRoles } from "../../../hooks/useSuperAdminFirestore";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function RolesAndPermissions() {
   const { roles, loading } = useAdminRoles();
@@ -93,14 +94,11 @@ export default function RolesAndPermissions() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Roles & Permissions Matrix</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Configure granular capability matrices and least-privilege security boundaries.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Roles & Permissions Matrix</>}
+        subtitle={<>Configure granular capability matrices and least-privilege security boundaries.</>}
+        actions={
+          <>
         <button
           type="button"
           disabled={isSaving || loading}
@@ -110,7 +108,9 @@ export default function RolesAndPermissions() {
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           <span>{isSaving ? "Saving..." : "Save Changes"}</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { fetchHealth } from "../../../services/superAdminApi";
 import { Server, Database, Globe, Cpu, HardDrive, Zap, Loader2 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 const gb = (bytes) => (bytes / 1024 ** 3).toFixed(1);
 const pct = (n) => `${Math.min(100, Math.max(0, n)).toFixed(0)}%`;
@@ -54,19 +55,18 @@ export default function SystemHealth() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">System Health & Telemetry</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Real-time latency, compute loads, and availability monitoring across all platform dependencies.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>System Health & Telemetry</>}
+        subtitle={<>Real-time latency, compute loads, and availability monitoring across all platform dependencies.</>}
+        actions={
+          <>
         <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${allHealthy ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-rose-50 border-rose-200 text-rose-700"}`}>
           <span className={`w-2 h-2 rounded-full animate-pulse ${allHealthy ? "bg-emerald-500" : "bg-rose-500"}`} />
           <span>{loading ? "Checking..." : allHealthy ? `All services healthy · server up ${health.uptime}` : "Problem detected"}</span>
         </div>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-200 shadow-sm">

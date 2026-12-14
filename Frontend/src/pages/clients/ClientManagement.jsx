@@ -18,6 +18,8 @@ import Pagination from "../../components/Pagination";
 import { useCustomers, useInvoices, usePriceLists } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import PropTypes from "prop-types";
+import Select from "../../components/ui/Select";
+import TopBar from "../../components/ui/TopBar";
 
 // Customer's state = place of supply: decides CGST+SGST or IGST on their bills.
 function StateSelect({ value, gstin, onChange }) {
@@ -25,7 +27,7 @@ function StateSelect({ value, gstin, onChange }) {
   return (
     <div>
       <label className="block text-sm text-gray-700 mb-1">State (place of supply)</label>
-      <select
+      <Select
         name="state"
         value={value || ""}
         onChange={onChange}
@@ -38,7 +40,7 @@ function StateSelect({ value, gstin, onChange }) {
             {s.name} ({s.code})
           </option>
         ))}
-      </select>
+      </Select>
       <p className="text-xs text-gray-500 mt-1">{fromGstin ? "Set from the GSTIN" : "Decides CGST+SGST or IGST on this customer's bills"}</p>
     </div>
   );
@@ -241,6 +243,7 @@ const ClientManagement = () => {
     address: "",
     state: "",
     openingBalance: "",
+    creditLimit: "",
     customerLanguage: "English",
     notes: "",
   });
@@ -253,6 +256,7 @@ const ClientManagement = () => {
     address: "",
     state: "",
     openingBalance: "",
+    creditLimit: "",
   });
 
   // A GSTIN's first two digits are the state code, so typing one fills the state.
@@ -325,6 +329,7 @@ const ClientManagement = () => {
       gstin: (clientGstin || "").toUpperCase(),
       state: formData.state || "",
       openingBalance: Number(formData.openingBalance) || 0,
+      creditLimit: Number(formData.creditLimit) || 0,
       priceList: formData.priceList || "",
       customerType: formData.customerType,
       salutation: formData.salutation,
@@ -388,6 +393,7 @@ const ClientManagement = () => {
       address: client.address,
       state: client.state || stateName(stateCodeFromGstin(client.gstin || client.taxId)) || "",
       openingBalance: client.openingBalance ?? "",
+      creditLimit: client.creditLimit || "",
       priceList: client.priceList || "",
     });
     setShowEditModal(true);
@@ -404,6 +410,7 @@ const ClientManagement = () => {
       const clientGstin = editFormData.gstin;
       const clientState = editFormData.state;
       const clientOpening = Number(editFormData.openingBalance) || 0;
+      const clientCreditLimit = Number(editFormData.creditLimit) || 0;
 
       // Optimistic UI: Close modal and show notification immediately
       setShowEditModal(false);
@@ -430,6 +437,7 @@ const ClientManagement = () => {
         gstin: (clientGstin || "").toUpperCase(),
         state: clientState || "",
         openingBalance: clientOpening,
+        creditLimit: clientCreditLimit,
         priceList: editFormData.priceList || "",
       });
 
@@ -539,16 +547,11 @@ const ClientManagement = () => {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900">
-              Customer Management
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Manage your customer relationships and track business performance
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto mt-4 lg:mt-0">
+        <TopBar
+          title="Customers"
+          subtitle="Manage your customer relationships and track business performance"
+          actions={
+            <>
             <div className="relative w-full sm:w-auto">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
               <input
@@ -566,8 +569,9 @@ const ClientManagement = () => {
               <Plus size={16} />
               Add Customer
             </button>
-          </div>
-        </header>
+            </>
+          }
+        />
 
         <main className={`${isCustomerCreatePage ? "hidden" : "mt-6 flex flex-col gap-6"}`}>
           <div className="overflow-x-auto bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -653,7 +657,7 @@ const ClientManagement = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Salutation</label>
-                    <select
+                    <Select
                       name="salutation"
                       value={formData.salutation}
                       onChange={handleInputChange}
@@ -664,7 +668,7 @@ const ClientManagement = () => {
                       <option value="Mrs.">Mrs.</option>
                       <option value="Ms.">Ms.</option>
                       <option value="Dr.">Dr.</option>
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">First Name</label>
@@ -726,7 +730,7 @@ const ClientManagement = () => {
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Phone</label>
                     <div className="flex gap-2">
-                      <select
+                      <Select
                         name="phoneCode"
                         value={formData.phoneCode || "+91"}
                         onChange={handleInputChange}
@@ -735,7 +739,7 @@ const ClientManagement = () => {
                         <option value="+91">+91</option>
                         <option value="+1">+1</option>
                         <option value="+44">+44</option>
-                      </select>
+                      </Select>
                       <input
                         type="text"
                         name="phone"
@@ -759,7 +763,7 @@ const ClientManagement = () => {
 
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Customer Language</label>
-                  <select
+                  <Select
                     name="customerLanguage"
                     value={formData.customerLanguage}
                     onChange={handleInputChange}
@@ -769,7 +773,7 @@ const ClientManagement = () => {
                     <option value="Hindi">Hindi</option>
                     <option value="Marathi">Marathi</option>
                     <option value="Gujarati">Gujarati</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -794,19 +798,31 @@ const ClientManagement = () => {
                     name="openingBalance"
                     value={formData.openingBalance}
                     onChange={handleInputChange}
-                    placeholder="Amount owed before you started using Kanakku Desk"
+                    placeholder="Amount owed before you started using Bill AI"
+                    className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-700 mb-1">Credit limit (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="creditLimit"
+                    value={formData.creditLimit}
+                    onChange={handleInputChange}
+                    placeholder="Warn when unpaid bills go above this"
                     className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 {priceLists.length > 0 && (
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Price list</label>
-                    <select name="priceList" value={formData.priceList || ""} onChange={handleInputChange} className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <Select name="priceList" value={formData.priceList || ""} onChange={handleInputChange} className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                       <option value="">Standard prices</option>
                       {priceLists.map((l) => (
                         <option key={l.id}>{l.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
 
@@ -932,15 +948,27 @@ const ClientManagement = () => {
                     className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm text-gray-700 mb-1">Credit limit (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="creditLimit"
+                    value={editFormData.creditLimit}
+                    onChange={handleEditInputChange}
+                    placeholder="Warn when unpaid bills go above this"
+                    className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
                 {priceLists.length > 0 && (
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Price list</label>
-                    <select name="priceList" value={editFormData.priceList || ""} onChange={handleEditInputChange} className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <Select name="priceList" value={editFormData.priceList || ""} onChange={handleEditInputChange} className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                       <option value="">Standard prices</option>
                       {priceLists.map((l) => (
                         <option key={l.id}>{l.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
                 <div>

@@ -6,6 +6,8 @@ import { useSuppliers, useVouchers } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import { checkGstin } from "../../chatbot/gstin.js";
 import { STATES, stateCodeFromGstin, stateName, invoiceTotals } from "../../utils/gst.js";
+import Select from "../../components/ui/Select";
+import TopBar from "../../components/ui/TopBar";
 
 const blank = { name: "", gstin: "", state: "", address: "", phone: "", email: "", contactPerson: "", openingBalance: 0 };
 const field = "w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -86,11 +88,11 @@ export default function SuppliersList() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Suppliers</h1>
-            <p className="text-sm text-gray-600 mt-1">The businesses you buy from (sundry creditors).</p>
-          </div>
+        <TopBar
+          title="Suppliers"
+          subtitle="The businesses you buy from (sundry creditors)."
+          actions={
+            <>
           <button
             onClick={() => {
               setForm({ ...blank });
@@ -100,7 +102,9 @@ export default function SuppliersList() {
           >
             <Plus className="w-4 h-4" /> Add Supplier
           </button>
-        </header>
+            </>
+          }
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           {[
@@ -206,14 +210,14 @@ export default function SuppliersList() {
               </label>
               <label className="block">
                 <span className="block text-sm text-gray-700 mb-1">State</span>
-                <select className={field} value={form.state} onChange={setField("state")} disabled={Boolean(fromGstin)}>
+                <Select className={field} value={form.state} onChange={setField("state")} disabled={Boolean(fromGstin)}>
                   <option value="">Select state</option>
                   {STATES.map((s) => (
                     <option key={s.code} value={s.name}>
                       {s.name} ({s.code})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="block text-sm text-gray-700 mb-1">Phone</span>

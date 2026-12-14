@@ -1,5 +1,6 @@
 import React, { useMemo, memo, useContext } from "react";
 import PropTypes from "prop-types";
+import TopBar from "../../components/ui/TopBar";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -80,10 +81,10 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
+      <Header />
       {/* Optimized container for laptop/desktop view */}
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <Header />
-        <main className="mt-6 flex flex-col gap-6">
+        <main className="flex flex-col gap-6">
           {/* Stats Grid */}
           <StatsGrid stats={stats} products={memoizedProducts} />
 
@@ -112,16 +113,10 @@ const Header = () => {
   };
 
   return (
-    <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Welcome back{firstName ? `, ${firstName}` : ""}!
-        </h1>
-        <p className="text-sm text-gray-600 mt-1">
-          Here's what's happening with your business today.
-        </p>
-      </div>
-      <div className="flex items-center gap-2 mt-3 sm:mt-0">
+    <TopBar
+      title={`Welcome back${firstName ? `, ${firstName}` : ""}!`}
+      subtitle="Here's what's happening with your business today."
+      actions={
         <button
           onClick={handleCreateInvoice}
           className="bg-blue-600 text-white flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
@@ -129,8 +124,8 @@ const Header = () => {
           <Plus className="w-4 h-4" />
           Create Invoice
         </button>
-      </div>
-    </header>
+      }
+    />
   );
 };
 

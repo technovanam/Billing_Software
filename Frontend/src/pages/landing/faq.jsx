@@ -1,16 +1,16 @@
-// FAQ section: category tabs on top, a help card on the left and an
-// accordion of question cards on the right.
+// FAQ: sticky heading with a search box on the left; category tabs with a
+// sliding pill and numbered question cards that open smoothly on the right.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Minus, MessageCircleQuestion, ArrowRight } from "lucide-react";
-import { CONTAINER, Badge, IconChip } from "./marketing";
+import { Plus } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 export const LANDING_FAQS = [
   {
     category: "General",
     items: [
       {
-        q: "Who is Kanakku Desk for?",
+        q: "Who is Bill AI for?",
         a: "Small and medium businesses in India — shops, wholesalers, service providers, agencies and freelancers — that need GST invoices, payment tracking and clear reports.",
       },
       {
@@ -68,109 +68,58 @@ export const LANDING_FAQS = [
   },
 ];
 
-function FaqItem({ index, item, open, onToggle }) {
+const EASE = [0.22, 1, 0.36, 1];
+
+function FaqRow({ item, open, onToggle }) {
   return (
-    <div
-      className={`rounded-xl border bg-white transition-all duration-200 ${
-        open ? "border-blue-200 shadow-md ring-1 ring-blue-100" : "border-gray-200 shadow-sm hover:border-gray-300"
-      }`}
-    >
-      <button onClick={onToggle} className="w-full flex items-center gap-4 px-5 py-4 text-left" aria-expanded={open}>
-        <span
-          className={`w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center flex-shrink-0 transition-colors ${
-            open ? "bg-blue-600 text-white" : "bg-slate-100 text-gray-500"
-          }`}
-        >
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <span className={`flex-1 text-sm sm:text-base font-semibold ${open ? "text-blue-700" : "text-gray-900"}`}>{item.q}</span>
-        <span
-          className={`w-7 h-7 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
-            open ? "border-blue-200 bg-blue-50 text-blue-600" : "border-gray-200 text-gray-400"
-          }`}
-        >
-          {open ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+    <li className="border-b border-slate-200">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between gap-6 py-6 text-left cursor-pointer group">
+        <span className={`text-lg font-medium transition-colors ${open ? "text-blue-600" : "text-slate-900 group-hover:text-blue-600"}`}>{item.q}</span>
+        <span className={`shrink-0 w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${open ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-500"}`}>
+          <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.25 }}>
+            <Plus className="w-4 h-4" />
+          </motion.span>
         </span>
       </button>
-      {/* grid-rows trick animates the height without measuring it */}
-      <div className={`grid transition-all duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-        <div className="overflow-hidden">
-          <p className="pl-[4.25rem] pr-6 pb-5 text-sm text-gray-600 leading-relaxed">{item.a}</p>
-        </div>
-      </div>
-    </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+            <p className="pb-6 pr-14 text-base leading-relaxed text-slate-600">{item.a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
   );
 }
 
-export function FaqSection({
-  id = "faq",
-  groups = LANDING_FAQS,
-  title = "Frequently Asked Questions",
-  desc = "Everything you need to know about invoicing, payments and plans.",
-  className = "bg-white",
-}) {
-  const [tab, setTab] = useState(0);
+export function FaqSection({ id = "faq", groups = LANDING_FAQS, title = "Questions?", desc = "We've got answers", className = "bg-white" }) {
+  const items = groups.flatMap((g) => g.items);
   const [open, setOpen] = useState(0);
-  const items = groups[tab]?.items || [];
-
-  const selectTab = (i) => {
-    setTab(i);
-    setOpen(0);
-  };
 
   return (
-    <section id={id} className={`py-20 ${className}`}>
-      <div className={CONTAINER}>
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-14">
-          <div className="lg:col-span-4">
-            <div className="lg:sticky lg:top-24">
-              <div className="mb-4">
-                <Badge>FAQ</Badge>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">{title}</h2>
-              <p className="text-sm sm:text-base text-gray-600 leading-relaxed mb-8">{desc}</p>
-
-              <div className="rounded-xl bg-slate-50 border border-gray-200 p-5">
-                <IconChip icon={MessageCircleQuestion} tone="blue" />
-                <p className="text-sm font-bold text-gray-900 mt-4">Still have questions?</p>
-                <p className="text-xs text-gray-500 mt-1 mb-4">Our team is happy to walk you through the product and pricing.</p>
-                <Link
-                  to="/pricing#contact-sales"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
-                >
-                  Talk to our team <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8">
-            {groups.length > 1 && (
-              <div className="flex flex-wrap gap-2 mb-6" role="tablist">
-                {groups.map((g, i) => (
-                  <button
-                    key={g.category}
-                    role="tab"
-                    aria-selected={tab === i}
-                    onClick={() => selectTab(i)}
-                    className={`text-sm font-medium px-4 py-2 rounded-lg border transition-colors ${
-                      tab === i ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {g.category}
-                    <span className={`ml-2 text-xs ${tab === i ? "text-blue-100" : "text-gray-400"}`}>{g.items.length}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {items.map((item, i) => (
-                <FaqItem key={item.q} index={i} item={item} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
-              ))}
-            </div>
-          </div>
+    <section id={id} className={`py-28 ${className}`}>
+      <div className="w-full max-w-3xl mx-auto px-5 sm:px-8">
+        <div className="text-center">
+          <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-blue-600">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-600" /> FAQ
+          </p>
+          <h2 className="mt-3 text-[clamp(2.1rem,4vw,3.4rem)] font-semibold tracking-[-0.035em] leading-[1.05] text-slate-900">
+            {title} <span className="text-slate-400">{desc}</span>
+          </h2>
         </div>
+
+        <ul className="mt-12 border-t border-slate-200">
+          {items.map((item, i) => (
+            <FaqRow key={item.q} item={item} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
+          ))}
+        </ul>
+
+        <p className="mt-10 text-center text-slate-600">
+          Still have a question?{" "}
+          <Link to="/contact" className="font-semibold text-blue-600 hover:text-blue-700">
+            Talk to our team
+          </Link>
+        </p>
       </div>
     </section>
   );

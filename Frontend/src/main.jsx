@@ -21,6 +21,16 @@ function raf(time) {
 }
 requestAnimationFrame(raf);
 
+// Scrolling the page over a focused number field must not change its value.
+document.addEventListener(
+  "wheel",
+  (e) => {
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement && el.type === "number" && el === e.target) el.blur();
+  },
+  { passive: true },
+);
+
 // Expose lenis globally so components can call lenis.scrollTo()
 window.__lenis = lenis;
 

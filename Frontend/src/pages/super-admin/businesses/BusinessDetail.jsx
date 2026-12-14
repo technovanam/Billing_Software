@@ -19,12 +19,12 @@ import {
   Activity,
   HelpCircle,
   ShieldAlert,
-  ArrowLeft,
   MapPin,
   Mail,
   Phone,
   Layers,
 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function BusinessDetail() {
   const { id } = useParams();
@@ -128,16 +128,12 @@ export default function BusinessDetail() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      {/* Back button & quick navigation */}
-      <div className="flex items-center justify-between">
-        <Link
-          to="/super-admin/businesses"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-900 transition font-medium"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Businesses Directory</span>
-        </Link>
-      </div>
+      <TopBar
+        title="Business Details"
+        subtitle={business.name}
+        onBack={() => navigate("/super-admin/businesses")}
+        backLabel="Back to Businesses Directory"
+      />
 
       {/* Top Business Card Header (White Card) */}
       <div className="p-6 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] relative overflow-hidden">

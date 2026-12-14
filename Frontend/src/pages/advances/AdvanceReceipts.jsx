@@ -2,13 +2,16 @@
 // voucher, books the tax on the advance, and is later adjusted against the
 // customer's invoice (GSTR-1 tables 11A / 11B).
 import React, { useMemo, useState } from "react";
-import { Plus, Printer, Trash2, Link2, ArrowLeft, Save, X, HandCoins, IndianRupee, Percent } from "lucide-react";
+import { Plus, Printer, Trash2, Link2, Save, X, HandCoins, IndianRupee, Percent } from "lucide-react";
 import { useVouchers, useCustomers, useInvoices, useAccounts } from "../../hooks/useFirestore";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useToast } from "../../context/ToastContext";
 import { GST_RATES, invoiceTotalsInr, round2 } from "../../utils/gst.js";
 import { ADVANCE_TYPE, newAdvance, advanceForSave } from "../../utils/advances.js";
 import { generateVoucherHTML } from "../../utils/invoiceGenerator.js";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -104,12 +107,11 @@ export default function AdvanceReceipts() {
     return (
       <div className="min-h-screen text-slate-800 font-mazzard">
         <div className="max-w-3xl mx-auto pb-8 pt-6">
-          <div className="flex items-center gap-3 mb-6">
-            <button onClick={() => setForm(null)} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Back">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-2xl font-bold text-gray-900">New receipt voucher</h1>
-          </div>
+          <TopBar
+            title="New receipt voucher"
+            subtitle="Money received before the invoice. GST on the advance is booked now and adjusted when you invoice."
+            onBack={() => setForm(null)}
+          />
           <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm grid sm:grid-cols-2 gap-4">
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Voucher no</span>
@@ -117,18 +119,18 @@ export default function AdvanceReceipts() {
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Date received</span>
-              <input type="date" max="9999-12-31" className={field} value={form.voucherDate} onChange={(e) => set({ voucherDate: e.target.value })} />
+              <DateInput type="date" max="9999-12-31" className={field} value={form.voucherDate} onChange={(e) => set({ voucherDate: e.target.value })} />
             </label>
             <label className="block sm:col-span-2">
               <span className="block text-sm text-gray-700 mb-1">Customer *</span>
-              <select className={field} value={form.partyId} onChange={(e) => set({ partyId: e.target.value, party: (allCustomers || []).find((c) => c.id === e.target.value) || null })}>
+              <Select className={field} value={form.partyId} onChange={(e) => set({ partyId: e.target.value, party: (allCustomers || []).find((c) => c.id === e.target.value) || null })}>
                 <option value="">Select customer</option>
                 {(allCustomers || []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {nameOf(c)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Amount received (₹, incl. GST) *</span>
@@ -136,13 +138,13 @@ export default function AdvanceReceipts() {
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">GST rate of the supply</span>
-              <select className={field} value={form.gstRate} onChange={(e) => set({ gstRate: Number(e.target.value) })}>
+              <Select className={field} value={form.gstRate} onChange={(e) => set({ gstRate: Number(e.target.value) })}>
                 {GST_RATES.map((r) => (
                   <option key={r} value={r}>
                     {r}%{r === 0 ? " (goods — no GST on advance)" : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">HSN / SAC</span>
@@ -150,21 +152,21 @@ export default function AdvanceReceipts() {
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Received by</span>
-              <select className={field} value={form.method} onChange={(e) => set({ method: e.target.value })}>
+              <Select className={field} value={form.method} onChange={(e) => set({ method: e.target.value })}>
                 {["Bank Transfer", "UPI", "Cheque", "Cash"].map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             {moneyAccounts.length > 0 && (
               <label className="block">
                 <span className="block text-sm text-gray-700 mb-1">Deposit to</span>
-                <select className={field} value={form.account} onChange={(e) => set({ account: e.target.value })}>
+                <Select className={field} value={form.account} onChange={(e) => set({ account: e.target.value })}>
                   <option value="">Default</option>
                   {moneyAccounts.map((a) => (
                     <option key={a}>{a}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <label className="block">
@@ -217,15 +219,17 @@ export default function AdvanceReceipts() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Advance Receipts</h1>
-            <p className="text-sm text-gray-600 mt-1">Money received before the invoice. GST on the advance is booked now and adjusted when you invoice.</p>
-          </div>
+        <TopBar
+          title="Advance Receipts"
+          subtitle="Money received before the invoice. GST on the advance is booked now and adjusted when you invoice."
+          actions={
+            <>
           <button onClick={() => setForm(newAdvance({ advances }))} className="bg-blue-600 text-white flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
             <Plus className="w-4 h-4" /> New receipt voucher
           </button>
-        </header>
+            </>
+          }
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           {[

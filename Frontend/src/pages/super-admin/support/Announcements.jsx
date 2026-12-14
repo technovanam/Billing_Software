@@ -3,6 +3,8 @@ import { useAnnouncements } from "../../../hooks/useSuperAdminFirestore";
 import { Megaphone, Plus, X, Loader2 } from "lucide-react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function Announcements() {
   const { announcements, loading } = useAnnouncements();
@@ -37,14 +39,11 @@ export default function Announcements() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Platform Announcements</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Broadcast emergency alerts, feature notices, or maintenance windows to merchant dashboards.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Platform Announcements</>}
+        subtitle={<>Broadcast emergency alerts, feature notices, or maintenance windows to merchant dashboards.</>}
+        actions={
+          <>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
@@ -53,7 +52,9 @@ export default function Announcements() {
           <Plus className="w-4 h-4" />
           <span>New Broadcast</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -137,7 +138,7 @@ export default function Announcements() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Announcement Type</label>
-                  <select
+                  <Select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
                     className="w-full p-2.5 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-blue-500 focus:outline-none"
@@ -146,11 +147,11 @@ export default function Announcements() {
                     <option value="Maintenance">Maintenance Window</option>
                     <option value="Emergency">Emergency Alert</option>
                     <option value="Policy Change">Policy Change</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Target Audience</label>
-                  <select
+                  <Select
                     value={target}
                     onChange={(e) => setTarget(e.target.value)}
                     className="w-full p-2.5 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-blue-500 focus:outline-none"
@@ -158,7 +159,7 @@ export default function Announcements() {
                     <option value="All Businesses">All Tenants / Businesses</option>
                     <option value="Premium Plans">Premium Plan Only</option>
                     <option value="Free Plans">Free Plan Only</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 

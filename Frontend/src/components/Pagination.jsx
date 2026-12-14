@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import PropTypes from 'prop-types';
+import Select from "../components/ui/Select";
 
 const Pagination = ({
     currentPage,
@@ -18,7 +19,7 @@ const Pagination = ({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-gray-200 bg-white rounded-b-xl">
             <div className="flex items-center gap-2 text-sm text-gray-600">
                 <span>Show</span>
-                <select
+                <Select
                     value={itemsPerPage}
                     onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
                     className="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -26,7 +27,7 @@ const Pagination = ({
                     <option value={20}>20</option>
                     <option value={50}>50</option>
                     <option value={100}>100</option>
-                </select>
+                </Select>
                 <span>items per page</span>
             </div>
 

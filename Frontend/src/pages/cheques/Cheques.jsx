@@ -3,12 +3,15 @@
 // marked cleared — then it settles the linked invoice / purchase bill (or posts
 // a receipt / payment journal). Issued cheques can be printed on the leaf.
 import React, { useMemo, useState } from "react";
-import { Plus, Printer, Trash2, CheckCircle2, XCircle, Landmark, CalendarClock, AlertTriangle, ArrowLeft, Save } from "lucide-react";
+import { Plus, Printer, Trash2, CheckCircle2, XCircle, Landmark, CalendarClock, AlertTriangle, Save } from "lucide-react";
 import { useVouchers, useCustomers, useSuppliers, useInvoices, useAccounts, usePayments } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import { chequeHtml, chequeStage, isStale, chequeJournalLines } from "../../utils/cheque.js";
 import { nextVoucherNumber } from "../../utils/vouchers.js";
 import { round2 } from "../../utils/gst.js";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -147,12 +150,11 @@ export default function Cheques() {
     return (
       <div className="min-h-screen text-slate-800 font-mazzard">
         <div className="max-w-3xl mx-auto pb-8 pt-6">
-          <div className="flex items-center gap-3 mb-6">
-            <button onClick={() => setForm(null)} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Back">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-2xl font-bold text-gray-900">{form.direction === "received" ? "Cheque received" : "Cheque issued"}</h1>
-          </div>
+          <TopBar
+            title={form.direction === "received" ? "Cheque received" : "Cheque issued"}
+            subtitle="Post-dated cheques reach the books only when they clear."
+            onBack={() => setForm(null)}
+          />
           <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm grid sm:grid-cols-2 gap-4">
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Cheque no *</span>
@@ -160,12 +162,12 @@ export default function Cheques() {
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Cheque date *</span>
-              <input type="date" max="9999-12-31" className={field} value={form.chequeDate} onChange={(e) => set({ chequeDate: e.target.value })} />
+              <DateInput type="date" max="9999-12-31" className={field} value={form.chequeDate} onChange={(e) => set({ chequeDate: e.target.value })} />
               {form.chequeDate > today() && <span className="text-xs text-purple-700 mt-1 block">Post-dated — recorded in the books only when it clears.</span>}
             </label>
             <label className="block sm:col-span-2">
               <span className="block text-sm text-gray-700 mb-1">{form.direction === "received" ? "Customer" : "Supplier"} *</span>
-              <select
+              <Select
                 className={field}
                 value={form.partyId}
                 onChange={(e) => {
@@ -179,7 +181,7 @@ export default function Cheques() {
                     {nameOf(p)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Amount (₹) *</span>
@@ -187,7 +189,7 @@ export default function Cheques() {
             </label>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Against {form.direction === "received" ? "invoice" : "purchase bill"}</span>
-              <select
+              <Select
                 className={field}
                 value={form.linkedId}
                 onChange={(e) => {
@@ -201,7 +203,7 @@ export default function Cheques() {
                     {d.invoiceNumber || d.supplierBillNumber || d.voucherNumber} · ₹{money(form.direction === "received" ? dueOnInvoice(d) : Number(d.amount) - Number(d.paidAmount || 0))} due
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {form.direction === "received" && (
               <label className="block">
@@ -211,12 +213,12 @@ export default function Cheques() {
             )}
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">{form.direction === "received" ? "Deposit into" : "Issued from"}</span>
-              <select className={field} value={form.account} onChange={(e) => set({ account: e.target.value })}>
+              <Select className={field} value={form.account} onChange={(e) => set({ account: e.target.value })}>
                 <option value="">Bank (default)</option>
                 {banks.map((b) => (
                   <option key={b}>{b}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             {form.direction === "issued" && (
               <label className="flex items-center gap-2 text-sm text-gray-700">
@@ -244,11 +246,11 @@ export default function Cheques() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Cheques</h1>
-            <p className="text-sm text-gray-600 mt-1">Track cheques and post-dated cheques. They reach the books when cleared.</p>
-          </div>
+        <TopBar
+          title="Cheques"
+          subtitle="Track cheques and post-dated cheques. They reach the books when cleared."
+          actions={
+            <>
           <div className="flex gap-2">
             <div className="flex p-1 bg-white border border-slate-300 rounded-xl">
               {[
@@ -264,7 +266,9 @@ export default function Cheques() {
               <Plus className="w-4 h-4" /> {direction === "received" ? "Cheque received" : "Cheque issued"}
             </button>
           </div>
-        </header>
+            </>
+          }
+        />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[
@@ -381,7 +385,7 @@ export default function Cheques() {
             </p>
             <label className="block">
               <span className="block text-sm text-gray-700 mb-1">Cleared on</span>
-              <input type="date" max="9999-12-31" className={field} value={clearing.date} onChange={(e) => setClearing({ ...clearing, date: e.target.value })} />
+              <DateInput type="date" max="9999-12-31" className={field} value={clearing.date} onChange={(e) => setClearing({ ...clearing, date: e.target.value })} />
             </label>
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setClearing(null)} className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg">

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { usePlatformBranches } from "../../../hooks/useSuperAdminFirestore";
 import { GitBranch, Search, MapPin, Loader2 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function BranchesList() {
   const { branches, loading } = usePlatformBranches();
@@ -20,12 +21,10 @@ export default function BranchesList() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Branches Management</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Monitor operating outlets and managers across all active merchants.
-        </p>
-      </div>
+      <TopBar
+        title={<>Branches Management</>}
+        subtitle={<>Monitor operating outlets and managers across all active merchants.</>}
+      />
 
       <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
         <div className="relative w-full sm:w-80">

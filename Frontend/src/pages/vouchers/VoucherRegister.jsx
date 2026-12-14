@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Plus, Search, ArrowLeft, Save, Printer, Pencil, Trash2, FileText, Receipt, IndianRupee, Percent, X, ArrowRightLeft } from "lucide-react";
+import { Plus, Search, Save, Printer, Pencil, Trash2, FileText, Receipt, IndianRupee, Percent, X, ArrowRightLeft } from "lucide-react";
 import { useVouchers, useSuppliers, useCustomers, useInvoices, useProducts, useSettings, useCostCentres, useGodowns, useAccounts, usePatchDoc, usePriceLists } from "../../hooks/useFirestore";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useToast } from "../../context/ToastContext";
@@ -14,6 +14,9 @@ import { invoiceTaxSettings } from "../../utils/invoiceFromDraft.js";
 import { VOUCHER_TYPES, NOTE_REASONS, CONVERT_LABELS, newVoucher, withLinked, withParty, voucherForSave, voucherProblems, voucherFromOrder } from "../../utils/vouchers.js";
 import { generateVoucherHTML } from "../../utils/invoiceGenerator.js";
 import { priceListFor } from "../../utils/priceLists.js";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -217,17 +220,12 @@ export default function VoucherRegister({ typeKey }) {
     return (
       <div className="min-h-screen text-slate-800 font-mazzard">
         <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-          <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setMode("list")} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Back">
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">{editingId ? `Edit ${type.label}` : `New ${type.label}`}</h1>
-                <p className="text-sm text-gray-600 mt-0.5">{type.blurb}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
+          <TopBar
+            title={editingId ? `Edit ${type.label}` : `New ${type.label}`}
+            subtitle={type.blurb}
+            onBack={() => setMode("list")}
+            actions={
+              <>
               <button onClick={() => setMode("list")} className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
                 Cancel
               </button>
@@ -237,72 +235,73 @@ export default function VoucherRegister({ typeKey }) {
               <button onClick={save} disabled={saving} className="flex items-center gap-2 px-4 py-2 text-sm text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-60">
                 <Save className="w-4 h-4" /> {saving ? "Saving…" : `Save ${type.label}`}
               </button>
-            </div>
-          </div>
+              </>
+            }
+          />
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+          <div className="space-y-6">
+            <div className="space-y-6">
+              <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{type.label} details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <label className="block">
                     <span className="block text-sm text-gray-700 mb-1">{type.label} No *</span>
                     <input className={field} value={voucher.voucherNumber} onChange={(e) => set({ voucherNumber: e.target.value })} />
                   </label>
                   <label className="block">
                     <span className="block text-sm text-gray-700 mb-1">Date *</span>
-                    <input type="date" max="9999-12-31" className={field} value={voucher.voucherDate} onChange={(e) => set({ voucherDate: e.target.value })} />
+                    <DateInput type="date" max="9999-12-31" className={field} value={voucher.voucherDate} onChange={(e) => set({ voucherDate: e.target.value })} />
                   </label>
                   {type.dueLabel && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">{type.dueLabel}</span>
-                      <input type="date" max="9999-12-31" className={field} value={voucher.dueDate || ""} onChange={(e) => set({ dueDate: e.target.value })} />
+                      <DateInput type="date" max="9999-12-31" className={field} value={voucher.dueDate || ""} onChange={(e) => set({ dueDate: e.target.value })} />
                     </label>
                   )}
                   {type.isOrder && editingId && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">Status</span>
-                      <select className={field} value={voucher.status || "Open"} onChange={(e) => set({ status: e.target.value })}>
+                      <Select className={field} value={voucher.status || "Open"} onChange={(e) => set({ status: e.target.value })}>
                         {["Open", type.key === "quotation" ? "Accepted" : "Confirmed", "Converted", "Cancelled"].map((s) => (
                           <option key={s}>{s}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                   {voucher.orderRef?.number && (
-                    <p className="sm:col-span-2 text-xs text-blue-700 bg-blue-50 rounded-lg px-3 py-2">Created from {voucher.orderRef.number}. Change quantities for a part delivery.</p>
+                    <p className="sm:col-span-2 lg:col-span-4 text-xs text-blue-700 bg-blue-50 rounded-lg px-3 py-2">Created from {voucher.orderRef.number}. Change quantities for a part delivery.</p>
                   )}
                   {godowns.length > 1 && !type.isOrder && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">{type.key === "purchase" || type.key === "creditNote" ? "Receive into godown" : "Send from godown"}</span>
-                      <select className={field} value={voucher.godown || "Main Location"} onChange={(e) => set({ godown: e.target.value })}>
+                      <Select className={field} value={voucher.godown || "Main Location"} onChange={(e) => set({ godown: e.target.value })}>
                         {godowns.map((g) => (
                           <option key={g}>{g}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                   {costCentres.length > 0 && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">Cost centre</span>
-                      <select className={field} value={voucher.costCentre || ""} onChange={(e) => set({ costCentre: e.target.value })}>
+                      <Select className={field} value={voucher.costCentre || ""} onChange={(e) => set({ costCentre: e.target.value })}>
                         <option value="">None</option>
                         {costCentres.map((c) => (
                           <option key={c}>{c}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                   <label className="block">
                     <span className="block text-sm text-gray-700 mb-1">{type.partyLabel} *</span>
-                    <select className={field} value={voucher.partyId} onChange={(e) => pickParty(e.target.value)}>
+                    <Select className={field} value={voucher.partyId} onChange={(e) => pickParty(e.target.value)}>
                       <option value="">Select {type.partyLabel.toLowerCase()}</option>
                       {parties.map((p) => (
                         <option key={p.id} value={p.id}>
                           {partyName(p)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {type.partyKind === "supplier" && !parties.length && (
                       <span className="text-xs text-amber-700 mt-1 block">
                         No suppliers yet —{" "}
@@ -316,25 +315,25 @@ export default function VoucherRegister({ typeKey }) {
                   {type.linkKind && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">{type.linkLabel}</span>
-                      <select className={field} value={voucher.linkedId} onChange={(e) => pickLinked(e.target.value)}>
+                      <Select className={field} value={voucher.linkedId} onChange={(e) => pickLinked(e.target.value)}>
                         <option value="">Select {type.linkKind === "invoice" ? "invoice" : "purchase bill"}</option>
                         {linkOptions.map((d) => (
                           <option key={d.id} value={d.id}>
                             {(d.invoiceNumber || d.voucherNumber) + " · " + (d.invoiceDate || d.voucherDate || "") + " · ₹" + money(d.amount)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <span className="text-xs text-gray-500 mt-1 block">Items are copied from the original bill — change the returned quantities.</span>
                     </label>
                   )}
                   {type.linkKind && (
                     <label className="block">
                       <span className="block text-sm text-gray-700 mb-1">Reason</span>
-                      <select className={field} value={voucher.reason} onChange={(e) => set({ reason: e.target.value })}>
+                      <Select className={field} value={voucher.reason} onChange={(e) => set({ reason: e.target.value })}>
                         {NOTE_REASONS.map((r) => (
                           <option key={r}>{r}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   )}
                   {type.key === "purchase" && (
@@ -345,43 +344,43 @@ export default function VoucherRegister({ typeKey }) {
                       </label>
                       <label className="block">
                         <span className="block text-sm text-gray-700 mb-1">Supplier bill date</span>
-                        <input type="date" max="9999-12-31" className={field} value={voucher.supplierBillDate} onChange={(e) => set({ supplierBillDate: e.target.value })} />
+                        <DateInput type="date" max="9999-12-31" className={field} value={voucher.supplierBillDate} onChange={(e) => set({ supplierBillDate: e.target.value })} />
                       </label>
                       <label className="block">
                         <span className="block text-sm text-gray-700 mb-1">Amount paid (₹)</span>
                         <input type="number" min="0" className={field} value={voucher.paidAmount ?? 0} onFocus={(e) => e.target.select()} onChange={(e) => set({ paidAmount: Number.parseFloat(e.target.value) || 0 })} />
                       </label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <>
                         <label className="block">
                           <span className="block text-sm text-gray-700 mb-1">Payment mode</span>
-                          <select className={field} value={voucher.paymentMethod || "Bank Transfer"} onChange={(e) => set({ paymentMethod: e.target.value })}>
+                          <Select className={field} value={voucher.paymentMethod || "Bank Transfer"} onChange={(e) => set({ paymentMethod: e.target.value })}>
                             {["Bank Transfer", "UPI", "Cheque", "Cash"].map((m) => (
                               <option key={m}>{m}</option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         {moneyAccounts.length > 0 && (
-                          <label className="block col-span-2">
+                          <label className="block">
                             <span className="block text-sm text-gray-700 mb-1">Paid from account</span>
-                            <select className={field} value={voucher.paymentAccount || ""} onChange={(e) => set({ paymentAccount: e.target.value })}>
+                            <Select className={field} value={voucher.paymentAccount || ""} onChange={(e) => set({ paymentAccount: e.target.value })}>
                               <option value="">Default</option>
                               {moneyAccounts.map((a) => (
                                 <option key={a}>{a}</option>
                               ))}
-                            </select>
+                            </Select>
                           </label>
                         )}
                         <label className="block">
                           <span className="block text-sm text-gray-700 mb-1">Paid on</span>
-                          <input type="date" max="9999-12-31" className={field} value={voucher.paidDate || ""} onChange={(e) => set({ paidDate: e.target.value })} />
+                          <DateInput type="date" max="9999-12-31" className={field} value={voucher.paidDate || ""} onChange={(e) => set({ paidDate: e.target.value })} />
                         </label>
-                      </div>
+                      </>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+              <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
                 <div className="flex justify-between items-center mb-3">
                   <h3 className="text-lg font-semibold text-gray-900">Items *</h3>
                   <button onClick={addItem} className="flex items-center px-3 py-1.5 text-white bg-blue-600 rounded-lg text-xs font-medium hover:bg-blue-700">
@@ -417,7 +416,7 @@ export default function VoucherRegister({ typeKey }) {
                             {it.trackBatches && (
                               <div className="flex gap-1.5 mt-1.5">
                                 <input value={it.batchNo || ""} onChange={(e) => updateItem(it.id, "batchNo", e.target.value)} placeholder="Batch" aria-label="Batch number" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
-                                <input type="date" max="9999-12-31" value={it.expiryDate || ""} onChange={(e) => updateItem(it.id, "expiryDate", e.target.value)} aria-label="Expiry date" title="Expiry" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
+                                <DateInput type="date" max="9999-12-31" value={it.expiryDate || ""} onChange={(e) => updateItem(it.id, "expiryDate", e.target.value)} aria-label="Expiry date" title="Expiry" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
                               </div>
                             )}
                           </td>
@@ -434,13 +433,13 @@ export default function VoucherRegister({ typeKey }) {
                             <input type="number" min="0" max="100" className={cell} value={it.discount ?? 0} onFocus={(e) => e.target.select()} onChange={(e) => updateItem(it.id, "discount", Math.min(100, Math.max(0, Number.parseFloat(e.target.value) || 0)))} />
                           </td>
                           <td className="p-2 align-top">
-                            <select className={cell} value={String(it.gstRate ?? 0)} onChange={(e) => updateItem(it.id, "gstRate", Number(e.target.value))}>
+                            <Select className={cell} value={String(it.gstRate ?? 0)} onChange={(e) => updateItem(it.id, "gstRate", Number(e.target.value))}>
                               {GST_RATES.map((r) => (
                                 <option key={r} value={String(r)}>
                                   {r}%
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </td>
                           <td className="p-2 pt-4 align-top text-right text-sm font-semibold tabular-nums">{money(it.amount)}</td>
                           <td className="p-2 align-top">
@@ -467,12 +466,13 @@ export default function VoucherRegister({ typeKey }) {
               </div>
             </div>
 
-            <div className="space-y-6">
-              <div className="p-6 bg-white rounded-xl border border-gray-200">
-                <h3 className="mb-4 text-lg font-bold text-gray-900">Tax & Calculation</h3>
+            <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+              <h3 className="mb-4 text-lg font-bold text-gray-900">Tax & Calculation</h3>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6 items-start">
+                <div>
                 <label className="block mb-3">
                   <span className="block text-sm text-gray-700 mb-1">Place of supply</span>
-                  <select
+                  <Select
                     className={field}
                     value={voucher.placeOfSupply?.code || ""}
                     onChange={(e) => {
@@ -487,7 +487,7 @@ export default function VoucherRegister({ typeKey }) {
                         {s.code} – {s.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <div className="flex items-center justify-between mb-4">
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${inter ? "bg-purple-50 text-purple-700" : "bg-emerald-50 text-emerald-700"}`}>
@@ -527,7 +527,9 @@ export default function VoucherRegister({ typeKey }) {
                   <span className="font-semibold text-gray-800">Round off</span>
                   <input type="checkbox" checked={Boolean(voucher.isRoundOff)} onChange={(e) => set({ isRoundOff: e.target.checked })} className="w-4 h-4 accent-blue-600" />
                 </label>
-                <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 mt-3 space-y-2 text-sm tabular-nums">
+                </div>
+                <div>
+                <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 space-y-2 text-sm tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Taxable value</span>
                     <span className="font-bold">₹{money(totals.taxableAmount)}</span>
@@ -581,6 +583,7 @@ export default function VoucherRegister({ typeKey }) {
                     {type.key === "purchase" ? "GST on this bill is added to your input tax credit." : "GST on this note is reversed from your input tax credit."}
                   </p>
                 )}
+                </div>
               </div>
             </div>
           </div>
@@ -593,15 +596,17 @@ export default function VoucherRegister({ typeKey }) {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{type.plural}</h1>
-            <p className="text-sm text-gray-600 mt-1">{type.blurb}</p>
-          </div>
+        <TopBar
+          title={type.plural}
+          subtitle={type.blurb}
+          actions={
+            <>
           <button onClick={startNew} className="bg-blue-600 text-white flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
             <Plus className="w-4 h-4" /> New {type.label}
           </button>
-        </header>
+            </>
+          }
+        />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <Stat icon={FileText} label={type.plural} value={summary.count} tone="bg-blue-100 text-blue-600" />

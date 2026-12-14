@@ -137,7 +137,7 @@ export default function AIAssistantWidget({ embedded = false }) {
   const iconBtn = "flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors";
 
   return (
-    <div className={embedded ? "font-mazzard h-[calc(100vh-3rem)]" : "fixed bottom-6 right-6 z-50 font-mazzard"}>
+    <div className={embedded ? "font-mazzard h-[calc(100vh-9rem)] min-h-[420px]" : "fixed bottom-6 right-6 z-50 font-mazzard"}>
       {/* Closed: floating button */}
       {!isOpen && (
         <button

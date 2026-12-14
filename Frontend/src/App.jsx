@@ -34,8 +34,10 @@ import PayrollPage from "./pages/payroll/PayrollPage";
 import LandingPage from "./pages/landing/LandingPage";
 import FeaturesPage from "./pages/landing/FeaturesPage";
 import SolutionsPage from "./pages/landing/SolutionsPage";
-import IntegrationsPage from "./pages/landing/IntegrationsPage";
-import PricingPage from "./pages/landing/PricingPage";
+import PrivacyPage from "./pages/landing/legal/PrivacyPage";
+import TermsPage from "./pages/landing/legal/TermsPage";
+import RefundPage from "./pages/landing/legal/RefundPage";
+import ContactPage from "./pages/landing/legal/ContactPage";
 import ScrollToTop from "./components/ScrollToTop";
 
 import PublicInvoicePayPage from "./pages/pay/PublicInvoicePayPage";
@@ -80,10 +82,13 @@ import SystemSettings from "./pages/super-admin/system/SystemSettings";
 import BackupsManagement from "./pages/super-admin/system/BackupsManagement";
 import MaintenanceMode from "./pages/super-admin/system/MaintenanceMode";
 import MaintenanceGate from "./components/MaintenanceGate";
+import SubscriptionGate, { FeatureGate } from "./components/SubscriptionGate";
+import BillingPage from "./pages/billing/BillingPage";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AIAssistantWidget from "./components/AIAssistantWidget";
 
 import PropTypes from 'prop-types';
+import TopBar, { TopBarSlot } from "./components/ui/TopBar";
 
 function ProtectedRoute({ children }) {
   const { user, authInitialized } = useContext(AuthContext);
@@ -206,8 +211,12 @@ export default function App() {
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/features" element={<FeaturesPage />} />
                   <Route path="/solutions" element={<SolutionsPage />} />
-                  <Route path="/integrations" element={<IntegrationsPage />} />
-                  <Route path="/pricing" element={<PricingPage />} />
+                  <Route path="/integrations" element={<Navigate to="/" replace />} />
+                  <Route path="/pricing" element={<Navigate to="/" replace />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/refund-policy" element={<RefundPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
                   <Route path="/signin" element={<AuthTransition key="signin" />} />
                   <Route path="/login" element={<Navigate to="/signin" replace />} />
                   <Route path="/signup" element={<AuthTransition key="signup" />} />
@@ -218,9 +227,13 @@ export default function App() {
                     element={
                       <ProtectedRoute>
                         <MaintenanceGate>
+                        <SubscriptionGate>
                         <div className="min-h-screen bg-slate-100">
                           <Header />
-                          <main className="ml-64 flex-1 p-6">
+                          <main className="ml-64 flex-1">
+                            {/* Page top bar: same height as the sidebar's logo block */}
+                            <TopBarSlot className="[--topbar-h:84px] [@media(max-height:820px)]:[--topbar-h:76px]">
+                            <div className="px-6 pb-6">
                             <WorkspaceBar />
                             <RouteErrorBoundary>
                             <Routes>
@@ -237,15 +250,15 @@ export default function App() {
                               <Route path="/clients" element={<Clients />} />
                               <Route path="/customers/new" element={<Clients />} />
                               <Route path="/products" element={<Products />} />
-                              <Route path="/reports" element={<Report />} />
+                              <Route path="/reports" element={<FeatureGate><Report /></FeatureGate>} />
                               <Route path="/payments" element={<Payments />} />
                               <Route path="/expenses" element={<Expenses />} />
                               <Route path="/credit-notes" element={<VoucherRegister key="creditNote" typeKey="creditNote" />} />
                               <Route path="/purchases" element={<VoucherRegister key="purchase" typeKey="purchase" />} />
                               <Route path="/debit-notes" element={<VoucherRegister key="debitNote" typeKey="debitNote" />} />
                               <Route path="/advance-receipts" element={<AdvanceReceipts />} />
-                              <Route path="/price-lists" element={<PriceLists />} />
-                              <Route path="/manufacturing" element={<Manufacturing />} />
+                              <Route path="/price-lists" element={<FeatureGate><PriceLists /></FeatureGate>} />
+                              <Route path="/manufacturing" element={<FeatureGate><Manufacturing /></FeatureGate>} />
                               <Route path="/cheques" element={<Cheques />} />
                               <Route path="/quotations" element={<VoucherRegister key="quotation" typeKey="quotation" />} />
                               <Route path="/sales-orders" element={<VoucherRegister key="salesOrder" typeKey="salesOrder" />} />
@@ -255,13 +268,27 @@ export default function App() {
                               <Route path="/gst-returns" element={<GstReturnsPage />} />
                               <Route path="/payroll" element={<PayrollPage />} />
                               <Route path="/settings" element={<Settings />} />
+                              <Route path="/billing" element={<BillingPage />} />
                               <Route path="/fy-archives" element={<FYArchives />} />
-                              <Route path="/ai-assistant" element={<AIAssistantWidget embedded />} />
+                              <Route
+                                path="/ai-assistant"
+                                element={
+                                  <>
+                                    <TopBar title="AI Assistant" subtitle="Ask about sales, dues, stock and GST, or draft invoices in plain words." />
+                                    <div className="pt-6">
+                                      <AIAssistantWidget embedded />
+                                    </div>
+                                  </>
+                                }
+                              />
                               <Route path="*" element={<Navigate to="/dashboard" replace />} />
                             </Routes>
                             </RouteErrorBoundary>
+                            </div>
+                            </TopBarSlot>
                           </main>
                         </div>
+                        </SubscriptionGate>
                         </MaintenanceGate>
                       </ProtectedRoute>
                     }

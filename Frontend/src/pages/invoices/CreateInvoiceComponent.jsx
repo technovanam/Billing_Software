@@ -1,11 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Save, Eye, FileText, ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Save, Eye, FileText, Plus, Trash2 } from "lucide-react";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { GST_RATES, STATES, SUPPLY_TYPES, CURRENCIES, isExport, forcesInterState, inrFactor } from "../../utils/gst.js";
 import { withPlaceOfSupply, sellerHasState, withSupplyType } from "../../utils/invoiceForm.js";
 import { ClientAutocomplete, ProductAutocomplete } from "../../components/InvoiceAutocomplete.jsx";
 import { useCostCentres, useGodowns } from "../../hooks/useFirestore";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cellInput = "w-full px-2.5 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -31,6 +34,7 @@ export default function CreateInvoiceComponent({
   handleToggleRoundOff,
   handleToggleGst,
   applyProductToItem,
+  notice = null,
 }) {
   const { companyProfile } = useCompanyProfile();
   const { names: costCentres } = useCostCentres();
@@ -48,26 +52,13 @@ export default function CreateInvoiceComponent({
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <div className="flex justify-between items-center mb-2">
-          <div className="flex items-center">
-            <button
-              onClick={() => setCurrentPage ? setCurrentPage("management") : window.history.back()}
-              className="mr-4 p-2 hover:bg-gray-100 rounded-lg"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {editingInvoice ? "Edit Invoice" : "Create Invoice"}
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                {editingInvoice
-                  ? "Update details for an existing invoice"
-                  : "Create a new invoice for your client"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3 text-sm font-medium">
+        {notice}
+        <TopBar
+          title={editingInvoice ? "Edit Invoice" : "Create Invoice"}
+          subtitle={editingInvoice ? "Update details for an existing invoice" : "Create a new invoice for your client"}
+          onBack={() => (setCurrentPage ? setCurrentPage("management") : window.history.back())}
+          actions={
+            <>
             <button
               onClick={() => setCurrentPage ? setCurrentPage("management") : window.history.back()}
               className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
@@ -95,15 +86,16 @@ export default function CreateInvoiceComponent({
               <FileText className="w-4 h-4 mr-2" />
               {editingInvoice ? "Update Invoice" : "Save Invoice"}
             </button>
-          </div>
-        </div>
-        <main className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="col-span-1 lg:col-span-2 space-y-6">
-            <div className="bg-white p-3 lg:p-4 rounded-lg border border-gray-200 shadow-sm">
+            </>
+          }
+        />
+        <main className="mt-6 space-y-6">
+          <div className="space-y-6">
+            <div className="bg-white p-4 lg:p-5 rounded-lg border border-gray-200 shadow-sm">
               <h3 className="text-lg font-semibold text-gray-900 mb-3">
                 Invoice Details
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-sm text-gray-700">
@@ -126,7 +118,7 @@ export default function CreateInvoiceComponent({
                   <label className="block text-sm text-gray-700 mb-1">
                     Invoice Date <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <DateInput
                     type="date"
                     max="9999-12-31"
                     value={invoiceData.invoiceDate}
@@ -159,7 +151,7 @@ export default function CreateInvoiceComponent({
                   <label className="block text-sm text-gray-700 mb-1">
                     P.O. Date
                   </label>
-                  <input
+                  <DateInput
                     type="date"
                     max="9999-12-31"
                     value={invoiceData.poDate}
@@ -192,7 +184,7 @@ export default function CreateInvoiceComponent({
                   <label className="block text-sm text-gray-700 mb-1">
                     D.O. Date
                   </label>
-                  <input
+                  <DateInput
                     type="date"
                     max="9999-12-31"
                     value={invoiceData.dcDate}
@@ -209,7 +201,7 @@ export default function CreateInvoiceComponent({
                   <label className="block text-sm text-gray-700 mb-1">
                     Due Date <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <DateInput
                     type="date"
                     max="9999-12-31"
                     value={invoiceData.dueDate}
@@ -225,7 +217,7 @@ export default function CreateInvoiceComponent({
                 {godowns.length > 1 && (
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Dispatch from godown</label>
-                    <select
+                    <Select
                       value={invoiceData.godown || "Main Location"}
                       onChange={(e) => setInvoiceData((prev) => ({ ...prev, godown: e.target.value }))}
                       className="w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-0"
@@ -233,13 +225,13 @@ export default function CreateInvoiceComponent({
                       {godowns.map((g) => (
                         <option key={g}>{g}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
                 {costCentres.length > 0 && (
                   <div>
                     <label className="block text-sm text-gray-700 mb-1">Cost centre</label>
-                    <select
+                    <Select
                       value={invoiceData.costCentre || ""}
                       onChange={(e) => setInvoiceData((prev) => ({ ...prev, costCentre: e.target.value }))}
                       className="w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-0"
@@ -248,12 +240,12 @@ export default function CreateInvoiceComponent({
                       {costCentres.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
               </div>
             </div>
-            <div className="bg-white p-3 lg:p-4 rounded-lg border border-gray-200 shadow-sm">
+            <div className="bg-white p-4 lg:p-5 rounded-lg border border-gray-200 shadow-sm">
               <h3 className="text-lg font-semibold text-gray-900 mb-3">
                 Client Information <span className="text-red-500">*</span>
               </h3>
@@ -264,7 +256,7 @@ export default function CreateInvoiceComponent({
                 onSelect={handleClientSelect}
               />
             </div>
-            <div className="bg-white p-3 lg:p-4 rounded-lg border border-gray-200 shadow-sm">
+            <div className="bg-white p-4 lg:p-5 rounded-lg border border-gray-200 shadow-sm">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-lg font-semibold text-gray-900">
                   Items & Services <span className="text-red-500">*</span>
@@ -312,7 +304,7 @@ export default function CreateInvoiceComponent({
                           {item.trackBatches && (
                             <div className="flex gap-1.5 mt-1.5">
                               <input value={item.batchNo || ""} onChange={(e) => updateItem(item.id, "batchNo", e.target.value)} placeholder="Batch" aria-label="Batch number" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
-                              <input type="date" max="9999-12-31" value={item.expiryDate || ""} onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)} aria-label="Expiry date" title="Expiry" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
+                              <DateInput type="date" max="9999-12-31" value={item.expiryDate || ""} onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)} aria-label="Expiry date" title="Expiry" className="w-1/2 px-2 py-1 text-xs bg-amber-50 border border-amber-200 rounded" />
                             </div>
                           )}
                         </td>
@@ -357,7 +349,7 @@ export default function CreateInvoiceComponent({
                           />
                         </td>
                         <td className="p-2 align-top">
-                          <select
+                          <Select
                             value={String(item.gstRate ?? 0)}
                             onChange={(e) => updateItem(item.id, "gstRate", Number(e.target.value))}
                             disabled={!gstOn}
@@ -368,7 +360,7 @@ export default function CreateInvoiceComponent({
                                 {r}%
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
                         <td className="p-2 pt-4 align-top text-right text-sm font-semibold text-gray-900 tabular-nums">
                           {money(item.amount)}
@@ -443,8 +435,10 @@ export default function CreateInvoiceComponent({
             </div>
           </div>
           <div className="space-y-6">
-            <div className="p-6 bg-white rounded-xl border border-gray-200">
+            <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
               <h3 className="mb-4 text-lg font-bold text-gray-900">Tax & Calculation</h3>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6 items-start">
+              <div>
 
               {/* GST Calculation Toggle */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
@@ -465,7 +459,7 @@ export default function CreateInvoiceComponent({
                 <div className="mb-4 space-y-3 pb-4 border-b border-gray-100">
                   <label className="block">
                     <span className="block text-sm text-gray-700 mb-1">Supply type</span>
-                    <select
+                    <Select
                       value={supplyType}
                       onChange={(e) => setInvoiceData((prev) => withSupplyType(prev, e.target.value, companyProfile))}
                       className="w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -475,7 +469,7 @@ export default function CreateInvoiceComponent({
                           {t.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   {!forcesInterState(invoiceData) && (
                     <label className="flex items-start gap-2 text-sm text-gray-700">
@@ -490,11 +484,11 @@ export default function CreateInvoiceComponent({
                     <div className="grid grid-cols-2 gap-2">
                       <label className="block">
                         <span className="block text-xs text-gray-600 mb-1">Currency</span>
-                        <select value={invoiceData.currency || "INR"} onChange={setField("currency")} className="w-full px-2.5 py-1.5 text-sm bg-gray-100 border-0 rounded-lg">
+                        <Select value={invoiceData.currency || "INR"} onChange={setField("currency")} className="w-full px-2.5 py-1.5 text-sm bg-gray-100 border-0 rounded-lg">
                           {CURRENCIES.map((c) => (
                             <option key={c}>{c}</option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                       <label className="block">
                         <span className="block text-xs text-gray-600 mb-1">₹ per 1 {invoiceData.currency || "INR"}</span>
@@ -522,7 +516,7 @@ export default function CreateInvoiceComponent({
                       </label>
                       <label className="block">
                         <span className="block text-xs text-gray-600 mb-1">Shipping bill date</span>
-                        <input type="date" value={invoiceData.shippingBillDate || ""} onChange={setField("shippingBillDate")} className="w-full px-2.5 py-1.5 text-sm bg-gray-100 border-0 rounded-lg" />
+                        <DateInput type="date" value={invoiceData.shippingBillDate || ""} onChange={setField("shippingBillDate")} className="w-full px-2.5 py-1.5 text-sm bg-gray-100 border-0 rounded-lg" />
                       </label>
                     </div>
                   )}
@@ -534,7 +528,7 @@ export default function CreateInvoiceComponent({
                   <label htmlFor="placeOfSupply" className="block text-sm text-gray-700">
                     Place of supply
                   </label>
-                  <select
+                  <Select
                     id="placeOfSupply"
                     value={invoiceData.placeOfSupply?.code || ""}
                     onChange={(e) => setInvoiceData((prev) => withPlaceOfSupply(prev, e.target.value, companyProfile))}
@@ -548,7 +542,7 @@ export default function CreateInvoiceComponent({
                         {s.code} – {s.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
                       isInterState ? "bg-purple-50 text-purple-700" : "bg-emerald-50 text-emerald-700"
@@ -613,7 +607,8 @@ export default function CreateInvoiceComponent({
                 />
               </div>
 
-              <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 mt-4 space-y-2.5 text-sm tabular-nums">
+              </div>
+              <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 space-y-2.5 text-sm tabular-nums lg:sticky lg:top-4">
                 {calc.discountAmount > 0 && (
                   <>
                     <Row label="Gross amount" value={money(calc.grossAmount)} />
@@ -647,11 +642,12 @@ export default function CreateInvoiceComponent({
                   <p className="text-xs text-amber-700">GST of ₹{money(calc.totalTax)} is payable by the buyer under reverse charge.</p>
                 )}
               </div>
+              </div>
             </div>
 
-            <div className="p-6 bg-white rounded-xl border border-gray-200">
+            <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
               <h3 className="mb-4 text-lg font-bold text-gray-900">Payment & Notes</h3>
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <span className="block text-sm text-gray-700">Bank details</span>

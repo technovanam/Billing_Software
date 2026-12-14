@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { usePlatformPayments, usePlatformBusinesses } from "../../../hooks/useSuperAdminFirestore";
 import { refundPayment } from "../../../services/superAdminApi";
 import { Search, RotateCcw, Eye, X, Loader2 } from "lucide-react";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 // Payment docs come from several writers (manual entry, public pay page,
 // Razorpay webhook) with different field names; normalise them for display.
@@ -79,12 +81,10 @@ export default function PlatformPayments() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Platform Payments</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Monitor incoming subscription collections, transaction IDs, payment gateways, and refunds.
-        </p>
-      </div>
+      <TopBar
+        title={<>Platform Payments</>}
+        subtitle={<>Monitor incoming subscription collections, transaction IDs, payment gateways, and refunds.</>}
+      />
 
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -98,7 +98,7 @@ export default function PlatformPayments() {
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none w-full sm:w-auto cursor-pointer"
@@ -108,7 +108,7 @@ export default function PlatformPayments() {
           <option value="Pending">Pending</option>
           <option value="Failed">Failed</option>
           <option value="Refunded">Refunded</option>
-        </select>
+        </Select>
       </div>
 
       {error && (

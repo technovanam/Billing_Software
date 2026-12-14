@@ -131,7 +131,7 @@ export const generateInvoiceHTML = (invoice, settings = null, profile = null, op
   const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "http://localhost:5173";
   const userId = invoice.userId || invoice.uid || settings?.userId || "";
   const invoiceId = invoice.id || String(invoice.docId || invoice.invoiceNumber || "").replace(/\//g, "_");
-  const payUrl = userId && invoiceId ? `${origin}/pay/${userId}/${encodeURIComponent(invoiceId)}` : `${origin}/pay/invoice/${encodeURIComponent(invoiceId || "latest")}`;
+  const payUrl = invoice.paymentToken ? `${origin}/pay/${invoice.paymentToken}` : userId && invoiceId ?`${origin}/pay/${userId}/${encodeURIComponent(invoiceId)}` : `${origin}/pay/invoice/${encodeURIComponent(invoiceId || "latest")}`;
 
   const totalRows = [["Taxable Value", fmt(t.taxableAmount)]];
   if (gstOn) {

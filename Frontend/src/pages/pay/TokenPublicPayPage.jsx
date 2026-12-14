@@ -102,6 +102,13 @@ export default function TokenPublicPayPage() {
         order_id: orderResult.orderId,
         handler: async function (response) {
           const paymentId = response.razorpay_payment_id || "PAY_SUCCESS";
+          // Server checks Razorpay's signature and records the payment. If this
+          // fails (network), the signed webhook records it a little later.
+          await fetch(backendUrl("/api/public/payment/confirm"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, ...response }),
+          }).catch(() => {});
           // Redirect to payment success page
           navigate(
             `/payment/success?payment_id=${paymentId}&order_id=${orderResult.orderId}&invoice=${encodeURIComponent(

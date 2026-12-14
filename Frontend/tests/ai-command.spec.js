@@ -97,7 +97,8 @@ test.describe('AI command bar', () => {
         await expect(page.getByTestId('ai-confirm')).toBeDisabled();
 
         // Resolve the ambiguous item; the spoken phrase is saved as an alias.
-        await items.nth(1).getByTestId('ai-candidate-select').selectOption('p_nails2');
+        await items.nth(1).getByTestId('ai-candidate-select').click();
+        await page.locator('[role="option"][data-value="p_nails2"]').click();
         await expect(items.nth(1)).toHaveAttribute('data-status', 'matched');
         await expect.poll(() => calls.aliases.length).toBe(1);
         expect(calls.aliases[0].body).toMatchObject({ productId: 'p_nails2', alias: 'nails', source: 'invoice', commandLogId: 'log_1' });

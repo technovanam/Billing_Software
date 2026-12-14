@@ -3,6 +3,8 @@ import { usePlatformBusinesses } from "../../../hooks/useSuperAdminFirestore";
 import { db } from "../../../lib/firebase/config";
 import { doc, updateDoc } from "firebase/firestore";
 import { Search, Clock, Play, Pause, XCircle } from "lucide-react";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function SubscriptionsList() {
   const { businesses } = usePlatformBusinesses();
@@ -48,12 +50,10 @@ export default function SubscriptionsList() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Active Subscriptions</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Manage recurring subscription terms, lifecycle pauses, manual extensions, and plan upgrades.
-        </p>
-      </div>
+      <TopBar
+        title={<>Active Subscriptions</>}
+        subtitle={<>Manage recurring subscription terms, lifecycle pauses, manual extensions, and plan upgrades.</>}
+      />
 
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -67,7 +67,7 @@ export default function SubscriptionsList() {
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none w-full sm:w-auto cursor-pointer"
@@ -76,7 +76,7 @@ export default function SubscriptionsList() {
           <option value="Active">Active</option>
           <option value="Trial">Trial</option>
           <option value="Suspended">Suspended / Paused</option>
-        </select>
+        </Select>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">

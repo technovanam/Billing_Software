@@ -3,6 +3,8 @@ import { usePlatformBusinessUsers } from "../../../hooks/useSuperAdminFirestore"
 import { Users, Search, XCircle, CheckCircle2, RotateCcw, LogOut, Loader2 } from "lucide-react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function BusinessUsersList() {
   const { users, loading } = usePlatformBusinessUsers();
@@ -50,14 +52,10 @@ export default function BusinessUsersList() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Business Users Directory</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Directory of all owners, managers, and staff across platform tenants.
-          </p>
-        </div>
-      </div>
+      <TopBar
+        title={<>Business Users Directory</>}
+        subtitle={<>Directory of all owners, managers, and staff across platform tenants.</>}
+      />
 
       {/* Filters (White Card) */}
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -73,7 +71,7 @@ export default function BusinessUsersList() {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <select
+          <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none cursor-pointer"
@@ -81,9 +79,9 @@ export default function BusinessUsersList() {
             <option value="All">All Statuses</option>
             <option value="Active">Active</option>
             <option value="Suspended">Suspended</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none cursor-pointer"
@@ -92,7 +90,7 @@ export default function BusinessUsersList() {
             <option value="Business Owner">Business Owner</option>
             <option value="Staff">Staff</option>
             <option value="Store Manager">Store Manager</option>
-          </select>
+          </Select>
         </div>
       </div>
 

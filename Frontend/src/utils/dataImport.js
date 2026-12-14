@@ -362,7 +362,7 @@ export function fromPlain(value, makeTs) {
 }
 
 export function checkBackup(json) {
-  if (!json || json.app !== "kanakku-desk" || typeof json.collections !== "object") return "This isn't a Kanakku Desk backup file.";
+  if (!json || !["bill-ai", "kanakku-desk"].includes(json.app) || typeof json.collections !== "object") return "This isn't a Bill AI backup file.";
   return "";
 }
 

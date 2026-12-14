@@ -22,6 +22,7 @@ import {
   Activity,
   AlertOctagon,
 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function SuperAdminDashboard() {
   const [timeRange, setTimeRange] = useState("30d");
@@ -277,16 +278,11 @@ export default function SuperAdminDashboard() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header with Title and Quick Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            Welcome back, Super Admin!
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Here's what's happening with your SaaS platform and tenant fleet today.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Welcome back, Super Admin!</>}
+        subtitle={<>Here's what's happening with your SaaS platform and tenant fleet today.</>}
+        actions={
+          <>
         {/* Global Range Filter (Segmented Pills matching Billing Portal) */}
         <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-xl border border-gray-200/60 text-xs font-semibold self-start sm:self-auto">
           {[
@@ -309,7 +305,9 @@ export default function SuperAdminDashboard() {
             </button>
           ))}
         </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Critical Actionable Alerts (Light Badges) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

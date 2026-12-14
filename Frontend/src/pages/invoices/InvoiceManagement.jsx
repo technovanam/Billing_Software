@@ -11,7 +11,6 @@ import {
   X,
   Save,
   FileText,
-  ArrowLeft,
   Trash2,
   Printer,
   Filter,
@@ -32,6 +31,9 @@ import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { buildEinvoicePayload, buildEwayBillJson } from "../../utils/einvoice.js";
 import { invoiceTotals, isItemwise, upgradeToItemwise, sellerFor, sellerAddressLines, partyStateCode, stateName, supplyNotes, supplyTypeLabel, isExport, inrFactor } from "../../utils/gst.js";
 import { backendUrl } from "../../lib/backend";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 // Removed jsPDF and html2canvas imports
 
@@ -610,7 +612,9 @@ const InvoicePreview = ({
   const currentInvoiceId = previewData?.id ? previewData.id : String(rawId).replace(/\//g, "_");
 
   let razorpayUrl = "";
-  if (currentUserId && currentInvoiceId) {
+  if (previewData?.paymentToken) {
+    razorpayUrl = `${origin}/pay/${previewData.paymentToken}`;
+  } else if (currentUserId && currentInvoiceId) {
     razorpayUrl = `${origin}/pay/${currentUserId}/${encodeURIComponent(currentInvoiceId)}`;
   } else if (previewData?.razorpayLink || settings?.systemSettings?.value?.systemConfig?.razorpayLink) {
     const baseLink = previewData?.razorpayLink || settings?.systemSettings?.value?.systemConfig?.razorpayLink;
@@ -637,7 +641,7 @@ const InvoicePreview = ({
       }
       const res = await fetch(backendUrl("/create-razorpay-order"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await authJsonHeaders(),
         body: JSON.stringify({
           amount: amount,
           receipt: previewData?.invoiceNumber || `inv_${Date.now()}`,
@@ -653,21 +657,21 @@ const InvoicePreview = ({
         throw new Error(orderData.error || "Failed to create Razorpay order");
       }
 
-      const keyId = orderData.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_Tcxout7GfUZzbE";
+      const keyId = orderData.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID;
 
       if (window.Razorpay) {
         const options = {
           key: keyId,
           amount: orderData.amount,
           currency: orderData.currency || "INR",
-          name: "Kanakku Desk",
+          name: "Bill AI",
           description: `Payment for Invoice #${previewData?.invoiceNumber || ""}`,
           order_id: orderData.orderId,
           handler: async function (response) {
             try {
               const verifyRes = await fetch(backendUrl("/verify-razorpay-payment"), {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: await authJsonHeaders(),
                 body: JSON.stringify(response)
               });
               const verifyData = await verifyRes.json();
@@ -1314,16 +1318,10 @@ const InvoiceManagementComponent = ({
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Invoice Management
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Manage all your invoices in one place
-            </p>
-          </div>
-        </header>
+        <TopBar
+          title="Invoices"
+          subtitle="Manage all your invoices in one place"
+        />
         <main className="mt-6 flex flex-col gap-6">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="w-fit lg:w-auto overflow-x-auto pb-1">
@@ -1387,7 +1385,7 @@ const InvoiceManagementComponent = ({
                           Report Type
                         </label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterReportType}
                             onChange={(e) => setFilterReportType(e.target.value)}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1396,10 +1394,7 @@ const InvoiceManagementComponent = ({
                             <option>Monthly Report</option>
                             <option>Yearly Report</option>
                             <option>Custom Report</option>
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
 
@@ -1409,7 +1404,7 @@ const InvoiceManagementComponent = ({
                           <div>
                             <label className="block text-xs text-gray-500 mb-1">Month</label>
                             <div className="relative">
-                              <select
+                              <Select
                                 value={filterMonth}
                                 onChange={(e) => setFilterMonth(parseInt(e.target.value))}
                                 className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1419,16 +1414,13 @@ const InvoiceManagementComponent = ({
                                     {new Date(0, i).toLocaleString("default", { month: "long" })}
                                   </option>
                                 ))}
-                              </select>
-                              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                                <ChevronDown size={14} />
-                              </div>
+                              </Select>
                             </div>
                           </div>
                           <div>
                             <label className="block text-xs text-gray-500 mb-1">Year</label>
                             <div className="relative">
-                              <select
+                              <Select
                                 value={filterYear}
                                 onChange={(e) => setFilterYear(parseInt(e.target.value))}
                                 className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1440,10 +1432,7 @@ const InvoiceManagementComponent = ({
                                     </option>
                                   )
                                 )}
-                              </select>
-                              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                                <ChevronDown size={14} />
-                              </div>
+                              </Select>
                             </div>
                           </div>
                         </div>
@@ -1453,7 +1442,7 @@ const InvoiceManagementComponent = ({
                         <div>
                           <label className="block text-xs text-gray-500 mb-1">Financial Year</label>
                           <div className="relative">
-                            <select
+                            <Select
                               value={filterTimePeriod}
                               onChange={(e) => setFilterTimePeriod(e.target.value)}
                               className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1461,10 +1450,7 @@ const InvoiceManagementComponent = ({
                               <option value="2024">2024-25</option>
                               <option value="2025">2025-26</option>
                               <option value="2023">2023-24</option>
-                            </select>
-                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                              <ChevronDown size={14} />
-                            </div>
+                            </Select>
                           </div>
                         </div>
                       )}
@@ -1474,7 +1460,7 @@ const InvoiceManagementComponent = ({
                           <div>
                             <label className="block text-xs text-gray-500 mb-1">From</label>
                             <div className="relative">
-                              <input
+                              <DateInput
                                 type="date"
                                 max="9999-12-31"
                                 value={filterFromDate}
@@ -1486,7 +1472,7 @@ const InvoiceManagementComponent = ({
                           <div>
                             <label className="block text-xs text-gray-500 mb-1">To</label>
                             <div className="relative">
-                              <input
+                              <DateInput
                                 type="date"
                                 max="9999-12-31"
                                 value={filterToDate}
@@ -1503,7 +1489,7 @@ const InvoiceManagementComponent = ({
                         <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                           Client
                         </label>
-                        <select
+                        <Select
                           value={filterClientId}
                           onChange={(e) => setFilterClientId(e.target.value)}
                           className="w-full text-sm px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1512,7 +1498,7 @@ const InvoiceManagementComponent = ({
                           {(customers || []).map(c => (
                             <option key={c.id} value={c.id}>{c.name}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     </div>
 

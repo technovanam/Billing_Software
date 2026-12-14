@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   ExternalLink,
 } from "lucide-react";
+import { TopBarSlot } from "../../../components/ui/TopBar";
 
 export default function SuperAdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -183,7 +184,7 @@ export default function SuperAdminLayout() {
             </div>
             {!collapsed && (
               <div className="truncate">
-                <div className="text-sm font-black tracking-tight text-gray-900 truncate">Kanakku Desk</div>
+                <div className="text-sm font-black tracking-tight text-gray-900 truncate">Bill AI</div>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">
                   Super Admin
                 </div>
@@ -284,10 +285,12 @@ export default function SuperAdminLayout() {
       <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${collapsed ? "lg:ml-20" : "lg:ml-64"}`}>
 
 
-        {/* Page Body */}
-        <main className="flex-1 w-full max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6 overflow-y-auto">
-          <Outlet />
-        </main>
+        {/* Page top bar (same height as the sidebar header) + page body */}
+        <TopBarSlot className="[--topbar-h:4rem]">
+          <main className="flex-1 w-full max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6 overflow-y-auto">
+            <Outlet />
+          </main>
+        </TopBarSlot>
       </div>
 
       {/* Global Command Palette Modal */}

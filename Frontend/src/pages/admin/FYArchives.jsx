@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Archive, Calendar, FileText, DollarSign, TrendingUp, Download } from 'lucide-react';
 import { getArchivedFYs, getArchivedFYData, getCurrentFinancialYear } from '../../utils/financialYear';
+import TopBar from "../../components/ui/TopBar";
 
 const FYArchives = () => {
     const [archivedFYs, setArchivedFYs] = useState([]);
@@ -37,18 +38,12 @@ const FYArchives = () => {
     const stats = archiveData ? calculateStats(archiveData) : null;
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
-            <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="mb-8">
-                    <div className="flex items-center gap-3 mb-2">
-                        <Archive className="w-8 h-8 text-blue-600" />
-                        <h1 className="text-3xl font-bold text-gray-900">Financial Year Archives</h1>
-                    </div>
-                    <p className="text-gray-600">
-                        View historical data from previous financial years. Current FY: {currentFY.fullLabel}
-                    </p>
-                </div>
+        <div className="min-h-screen text-slate-800 font-mazzard">
+            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
+                <TopBar
+                  title="Financial Year Archives"
+                  subtitle={`View historical data from previous financial years. Current FY: ${currentFY.fullLabel}`}
+                />
 
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                     {/* Sidebar - FY List */}

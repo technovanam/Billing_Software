@@ -17,6 +17,7 @@ import { db, auth } from "../lib/firebase/config";
 import { AuthContext } from "../context/AuthContext";
 import { cacheKeyFor, readCache, writeCache } from "../lib/dataCache";
 import { DATED_COLLECTIONS, lockViolation } from "../utils/yearEnd.js";
+import { guardPlanLimit } from "../lib/planGuard";
 
 // Signed-in business owner's UID, or null when no real session exists.
 // Never falls back to localStorage-guessed UIDs.
@@ -133,6 +134,7 @@ async function guardLock(uid, collectionName, change) {
 
 async function addDocA(uid, collectionName, data) {
   await guardLock(uid, collectionName, { after: data });
+  await guardPlanLimit(uid, collectionName);
   const ref = await addDoc(collection(db, "users", uid, collectionName), data);
   writeAudit(uid, "create", collectionName, ref.id, { after: data });
   return ref;

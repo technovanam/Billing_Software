@@ -3,6 +3,8 @@ import { useMaintenanceMode } from "../../../hooks/useSuperAdminFirestore";
 import { AlertOctagon, Power, Save, CheckCircle2, Loader2 } from "lucide-react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import DateInput from "../../../components/ui/DateInput";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function MaintenanceMode() {
   const { maintenance: dbMaintenance, loading } = useMaintenanceMode();
@@ -65,21 +67,20 @@ export default function MaintenanceMode() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Maintenance Mode</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Suspend customer write operations during major architectural migrations or schema upgrades.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Maintenance Mode</>}
+        subtitle={<>Suspend customer write operations during major architectural migrations or schema upgrades.</>}
+        actions={
+          <>
         {saved && (
           <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" />
             <span>Maintenance Schedule Updated</span>
           </div>
         )}
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -158,7 +159,7 @@ export default function MaintenanceMode() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Scheduled Window Start</label>
-                  <input
+                  <DateInput
                     type="datetime-local"
                     value={maintenance.scheduledStart}
                     onChange={(e) => setMaintenance({ ...maintenance, scheduledStart: e.target.value })}
@@ -167,7 +168,7 @@ export default function MaintenanceMode() {
                 </div>
                 <div>
                   <label className="block text-gray-600 font-medium mb-1">Scheduled Window End</label>
-                  <input
+                  <DateInput
                     type="datetime-local"
                     value={maintenance.scheduledEnd}
                     onChange={(e) => setMaintenance({ ...maintenance, scheduledEnd: e.target.value })}

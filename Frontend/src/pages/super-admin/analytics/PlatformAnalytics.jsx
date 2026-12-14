@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { usePlatformAnalytics } from "../../../hooks/useSuperAdminFirestore";
 import { Building2, Users, CreditCard, TrendingUp, Loader2 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 const EMPTY_METRIC = { value: "—", sub: "No data yet", subColor: "gray-400" };
 
@@ -50,14 +51,11 @@ export default function PlatformAnalytics() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Platform Analytics</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Aggregate usage patterns, checkout velocity, and growth across all commerce tiers.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Platform Analytics</>}
+        subtitle={<>Aggregate usage patterns, checkout velocity, and growth across all commerce tiers.</>}
+        actions={
+          <>
         <div className="flex items-center gap-1.5 p-1 bg-gray-100 rounded-xl border border-gray-200/60 text-xs font-semibold">
           {["7d", "30d", "3m", "1y"].map((p) => (
             <button
@@ -71,7 +69,9 @@ export default function PlatformAnalytics() {
             </button>
           ))}
         </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200 pb-2 overflow-x-auto">

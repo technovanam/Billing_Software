@@ -3,11 +3,12 @@ import { useSystemSettings } from "../../../hooks/useSuperAdminFirestore";
 import { Settings, Save, Shield, Mail, Smartphone, MessageSquare, CreditCard, CheckCircle, Loader2 } from "lucide-react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function SystemSettings() {
   const { settings: dbSettings, loading } = useSystemSettings();
   const [settings, setSettings] = useState({
-    platformName: "Kanakku Desk",
+    platformName: "Bill AI",
     supportEmail: "support@technovanam.com",
     defaultCurrency: "INR",
     timezone: "Asia/Kolkata",
@@ -51,21 +52,20 @@ export default function SystemSettings() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">System Settings</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Global platform branding, communication relays, payment gateways, and tax compliance APIs.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>System Settings</>}
+        subtitle={<>Global platform branding, communication relays, payment gateways, and tax compliance APIs.</>}
+        actions={
+          <>
         {saved && (
           <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5 animate-fadeIn">
             <CheckCircle className="w-4 h-4" />
             <span>Settings Saved Successfully</span>
           </div>
         )}
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-200 shadow-sm">

@@ -2,7 +2,7 @@
 // errors, and every app page redirects a signed-out visitor to sign in.
 import { test, expect } from '@playwright/test';
 
-const PUBLIC = ['/', '/features', '/solutions', '/integrations', '/pricing', '/signin', '/signup', '/payment/success', '/pay/invoice/latest'];
+const PUBLIC = ['/', '/features', '/solutions', '/privacy', '/terms', '/refund-policy', '/contact', '/signin', '/signup', '/payment/success', '/pay/invoice/latest'];
 const APP = ['/dashboard', '/invoices', '/invoices/create', '/clients', '/products', '/payments', '/expenses', '/challans', '/recurring-invoices', '/credit-notes', '/purchases', '/debit-notes', '/suppliers', '/accounts', '/gst-returns', '/payroll', '/reports', '/settings', '/quotations', '/sales-orders', '/purchase-orders', '/advance-receipts', '/cheques', '/price-lists', '/manufacturing'];
 // Network noise from third parties (fonts, analytics, Firebase long-polling) isn't an app error.
 const IGNORE = /favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_|Failed to load resource|firestore\.googleapis|identitytoolkit|DevTools|Download the React DevTools/i;

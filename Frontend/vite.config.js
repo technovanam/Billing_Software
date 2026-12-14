@@ -6,18 +6,18 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
+    port: 4000,
     proxy: {
       '/generate-pdf': {
-        target: 'http://127.0.0.1:5000',
+        target: 'http://127.0.0.1:4001',
         changeOrigin: true,
       },
       '/create-razorpay-order': {
-        target: 'http://127.0.0.1:5000',
+        target: 'http://127.0.0.1:4001',
         changeOrigin: true,
       },
       '/verify-razorpay-payment': {
-        target: 'http://127.0.0.1:5000',
+        target: 'http://127.0.0.1:4001',
         changeOrigin: true,
       },
     },

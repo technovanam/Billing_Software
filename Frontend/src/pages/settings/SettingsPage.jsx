@@ -17,6 +17,8 @@ import PropTypes from "prop-types";
 import BusinessSettings from "./BusinessSettings";
 import TeamSettings from "./TeamSettings";
 import DataSettings from "./DataSettings";
+import Select from "../../components/ui/Select";
+import TopBar from "../../components/ui/TopBar";
 
 // A reusable toggle switch component
 const ToggleSwitch = ({ enabled, setEnabled }) => (
@@ -58,7 +60,7 @@ const ProfileSettings = () => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [message, setMessage] = useState({ text: "", type: "" });
 
-  // Company logo from signup profile, or default Kanakku Desk icon
+  // Company logo from signup profile, or default Bill AI icon
   const logoURL = companyProfile?.logoURL || "/Icon@4x-8.png";
 
   useEffect(() => {
@@ -817,7 +819,7 @@ const SecuritySettings = () => {
             description={`Automatically log out after ${localTimeoutMinutes} minutes of inactivity`}
             control={
               <div className="flex items-center gap-3">
-                <select
+                <Select
                   aria-label="Session timeout duration"
                   value={localTimeoutMinutes}
                   onChange={(e) => handleTimeoutChange(Number(e.target.value))}
@@ -829,7 +831,7 @@ const SecuritySettings = () => {
                   <option value={15}>15 min</option>
                   <option value={30}>30 min</option>
                   <option value={60}>60 min</option>
-                </select>
+                </Select>
                 <ToggleSwitch
                   enabled={isSessionTimeoutEnabled}
                   setEnabled={handleSessionTimeoutToggle}
@@ -893,12 +895,10 @@ const SettingsPage = () => {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="mb-2">
-          <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Manage your application preferences and configurations
-          </p>
-        </header>
+        <TopBar
+          title="Settings"
+          subtitle="Manage your application preferences and configurations"
+        />
 
         <main className="mt-6 flex flex-col gap-6">
           <div className="w-fit overflow-x-auto pb-1 scrollbar-hide">

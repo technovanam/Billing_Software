@@ -5,7 +5,6 @@ import { invoiceTaxSettings } from "../../utils/invoiceFromDraft";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useSettings } from "../../hooks/useFirestore";
 import {
-  ArrowLeft,
   Edit,
   Pause,
   Play,
@@ -23,6 +22,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useCustomers, useProducts, useRecurringInvoices } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import { ClientAutocomplete, ProductAutocomplete } from "../../components/InvoiceAutocomplete";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const schedules = [
   "Minutes",
@@ -213,31 +215,12 @@ function RecurringInvoiceForm({
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        {/* Top Header Bar */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="mr-4 p-2 hover:bg-gray-100 rounded-lg text-gray-600 transition-colors"
-              title="Go back to list"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {editingId ? "Edit Recurring Invoice" : "Create Recurring Invoice"}
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                {editingId
-                  ? "Update recurring schedule and invoice parameters"
-                  : "Set up a profile to periodically generate invoices automatically"}
-              </p>
-            </div>
-          </div>
-          
-          {/* Top Actions */}
-          <div className="flex items-center space-x-3 text-sm font-medium">
+        <TopBar
+          title={editingId ? "Edit Recurring Invoice" : "Create Recurring Invoice"}
+          subtitle={editingId ? "Update recurring schedule and invoice parameters" : "Set up a profile to periodically generate invoices automatically"}
+          onBack={onCancel}
+          actions={
+            <>
             <button
               type="button"
               onClick={onCancel}
@@ -261,13 +244,13 @@ function RecurringInvoiceForm({
               <FileText className="w-4 h-4 mr-2" />
               {editingId ? "Update Profile" : "Save Recurring Invoice"}
             </button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
-        {/* Main 3-Column Grid */}
-        <main className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left 2 Columns */}
-          <div className="col-span-1 lg:col-span-2 space-y-6">
+        {/* Full-width form; tax & totals sit at the bottom */}
+        <main className="mt-6 space-y-6">
+          <div className="space-y-6">
             
             {/* Section 1: Recurring Schedule Details */}
             <div className="bg-white p-4 lg:p-5 rounded-lg border border-gray-200 shadow-sm">
@@ -283,7 +266,7 @@ function RecurringInvoiceForm({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">
                     Profile Name <span className="text-red-500">*</span>
@@ -315,7 +298,7 @@ function RecurringInvoiceForm({
                   <label className="block text-sm text-gray-700 mb-1">
                     Repeat Every <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <Select
                     required
                     value={form.repeatEvery}
                     onChange={(e) => setForm((prev) => ({ ...prev, repeatEvery: e.target.value }))}
@@ -324,14 +307,14 @@ function RecurringInvoiceForm({
                     {schedules.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">
                     Start On Date <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <DateInput
                     type="date"
                     required
                     max="9999-12-31"
@@ -356,7 +339,7 @@ function RecurringInvoiceForm({
                       Never Expires
                     </label>
                   </div>
-                  <input
+                  <DateInput
                     type="date"
                     max="9999-12-31"
                     disabled={form.neverExpires}
@@ -372,7 +355,7 @@ function RecurringInvoiceForm({
                   <label className="block text-sm text-gray-700 mb-1">
                     Payment Terms
                   </label>
-                  <select
+                  <Select
                     value={form.paymentTerms}
                     onChange={(e) => setForm((prev) => ({ ...prev, paymentTerms: e.target.value }))}
                     className="w-full px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -380,7 +363,7 @@ function RecurringInvoiceForm({
                     {paymentTermsList.map((term) => (
                       <option key={term} value={term}>{term}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -504,7 +487,7 @@ function RecurringInvoiceForm({
                           />
                         </td>
                         <td className="p-2 align-top">
-                          <select
+                          <Select
                             value={String(item.gstRate ?? 0)}
                             onChange={(e) => updateItem(item.id, "gstRate", Number(e.target.value))}
                             disabled={form.isGstEnabled === false}
@@ -515,7 +498,7 @@ function RecurringInvoiceForm({
                                 {r}%
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
                         <td className="p-2 align-top">
                           <input
@@ -572,12 +555,14 @@ function RecurringInvoiceForm({
             </div>
           </div>
 
-          {/* Right Column: Tax & Calculation Summary Sidebar */}
+          {/* Tax & Calculation: settings left, totals right */}
           <div className="space-y-6">
             <div className="p-5 lg:p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
               <h3 className="mb-4 text-lg font-bold text-gray-900">
                 Tax & Calculation
               </h3>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6 items-start">
+              <div>
 
               {/* GST Toggle */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
@@ -608,7 +593,7 @@ function RecurringInvoiceForm({
               {form.isGstEnabled !== false ? (
                 <div className="mb-4 space-y-2">
                   <label className="block text-xs font-medium text-gray-700">Place of supply</label>
-                  <select
+                  <Select
                     value={form.placeOfSupply?.code || ""}
                     onChange={(e) => setForm((prev) => withPlaceOfSupply(prev, e.target.value, companyProfile))}
                     className="w-full px-2.5 py-1.5 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none"
@@ -619,7 +604,7 @@ function RecurringInvoiceForm({
                         {st.code} – {st.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${form.isInterState ? "bg-purple-50 text-purple-700" : "bg-emerald-50 text-emerald-700"}`}>
                     {form.isInterState ? "Inter-state · IGST" : "Intra-state · CGST + SGST"}
                   </span>
@@ -682,7 +667,9 @@ function RecurringInvoiceForm({
               </div>
 
               {/* Summary Calculations Box */}
-              <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 mt-4 space-y-2.5">
+              </div>
+              <div>
+              <div className="p-5 bg-gray-50 rounded-xl border border-gray-100 space-y-2.5">
                 {calculations.discountAmount > 0 && (
                   <>
                     <div className="flex justify-between text-sm">
@@ -760,6 +747,8 @@ function RecurringInvoiceForm({
                 >
                   Cancel
                 </button>
+              </div>
+              </div>
               </div>
             </div>
           </div>
@@ -957,16 +946,10 @@ export default function RecurringInvoices() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Recurring Invoices
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Manage all your invoices in one place
-            </p>
-          </div>
-        </header>
+        <TopBar
+          title="Recurring Invoices"
+          subtitle="Invoices that are raised automatically on a schedule"
+        />
 
         <main className="mt-6 flex flex-col gap-6">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -1032,7 +1015,7 @@ export default function RecurringInvoices() {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Frequency</label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterFrequency}
                             onChange={(e) => setFilterFrequency(e.target.value)}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1041,10 +1024,7 @@ export default function RecurringInvoices() {
                             {schedules.map((sch) => (
                               <option key={sch} value={sch}>{sch}</option>
                             ))}
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
 
@@ -1052,7 +1032,7 @@ export default function RecurringInvoices() {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Customer</label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterClientId}
                             onChange={(e) => setFilterClientId(e.target.value)}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1063,10 +1043,7 @@ export default function RecurringInvoices() {
                                 {c.name}
                               </option>
                             ))}
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
 

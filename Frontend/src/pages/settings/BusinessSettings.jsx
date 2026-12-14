@@ -7,6 +7,7 @@ import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useSettings } from "../../hooks/useFirestore";
 import { checkGstin } from "../../chatbot/gstin.js";
 import { STATES, GST_RATES, stateCodeFromGstin, stateName } from "../../utils/gst.js";
+import Select from "../../components/ui/Select";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition";
@@ -147,14 +148,14 @@ export default function BusinessSettings() {
           <input className={inputClass} value={biz.city} onChange={setBizField("city")} maxLength={100} />
         </Field>
         <Field label="State" hint={gstinState ? "Set from your GSTIN" : "Decides CGST+SGST vs IGST on bills"}>
-          <select className={inputClass} value={biz.state} onChange={setBizField("state")} disabled={Boolean(gstinState)}>
+          <Select className={inputClass} value={biz.state} onChange={setBizField("state")} disabled={Boolean(gstinState)}>
             <option value="">Select state</option>
             {STATES.map((s) => (
               <option key={s.code} value={s.name}>
                 {s.name} ({s.code})
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Pincode">
           <input className={inputClass} value={biz.pincode} onChange={setBizField("pincode")} maxLength={6} inputMode="numeric" />
@@ -184,13 +185,13 @@ export default function BusinessSettings() {
 
       <Card icon={Percent} title="GST defaults" desc="Used when a product has no GST rate of its own.">
         <Field label="Default GST rate" hint="Set each product's own rate in Products for mixed-rate bills.">
-          <select className={inputClass} value={defaultGstRate} onChange={(e) => setDefaultGstRate(Number(e.target.value))}>
+          <Select className={inputClass} value={defaultGstRate} onChange={(e) => setDefaultGstRate(Number(e.target.value))}>
             {GST_RATES.map((r) => (
               <option key={r} value={r}>
                 {r}%
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </Card>
 

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useBackups } from "../../../hooks/useSuperAdminFirestore";
 import { createBackup, getBackupDownloadUrl } from "../../../services/superAdminApi";
 import { Database, Plus, Download, Loader2 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 const STATUS_STYLES = {
   Completed: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
@@ -38,14 +39,11 @@ export default function BackupsManagement() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Database Backups & Snapshots</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Full Firestore exports (gzipped JSON) stored in Cloud Storage.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Database Backups & Snapshots</>}
+        subtitle={<>Full Firestore exports (gzipped JSON) stored in Cloud Storage.</>}
+        actions={
+          <>
         <button
           type="button"
           disabled={creating || loading}
@@ -55,7 +53,9 @@ export default function BackupsManagement() {
           {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           <span>{creating ? "Generating Snapshot…" : "Create On-Demand Backup"}</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {loading ? (

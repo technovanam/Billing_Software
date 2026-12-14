@@ -6,9 +6,11 @@ import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 
 import { sendEmailVerification } from "firebase/auth";
 import { Trash2, UserPlus, ShieldCheck } from "lucide-react";
 import { db, auth } from "../../lib/firebase/config";
+import { guardPlanLimit } from "../../lib/planGuard";
 import { AuthContext } from "../../context/AuthContext";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useToast } from "../../context/ToastContext";
+import Select from "../../components/ui/Select";
 
 export const TEAM_ROLES = {
   accountant: "Accountant — create and edit invoices, vouchers, payments and books",
@@ -44,6 +46,7 @@ export default function TeamSettings() {
     if (e === String(user.email || "").toLowerCase()) return toastError("That's your own email.");
     setBusy(true);
     try {
+      if (!members.some((m) => m.id === e)) await guardPlanLimit(ownerUid, "team");
       const info = { email: e, role: r, ownerUid, ownerEmail: user.email || "", businessName: companyProfile?.companyName || "", active: true, updatedAt: serverTimestamp() };
       await setDoc(doc(db, "users", ownerUid, "team", e), info, { merge: true });
       await setDoc(doc(db, "teamInvites", e, "owners", ownerUid), info, { merge: true });
@@ -90,7 +93,7 @@ export default function TeamSettings() {
         <section>
           <h3 className="text-lg font-semibold text-gray-900">Team access</h3>
           <p className="text-sm text-gray-600 mt-1">
-            Add your accountant or auditor by email. They sign up for Kanakku Desk with that email, verify it, and then pick your business from the bar at the top of the app. Payroll, settings and subscription stay
+            Add your accountant or auditor by email. They sign up for Bill AI with that email, verify it, and then pick your business from the bar at the top of the app. Payroll, settings and subscription stay
             owner-only.
           </p>
           <div className="mt-4 flex flex-wrap gap-3 items-end">
@@ -100,10 +103,10 @@ export default function TeamSettings() {
             </label>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">Role</span>
-              <select className={field} value={role} onChange={(e) => setRole(e.target.value)}>
+              <Select className={field} value={role} onChange={(e) => setRole(e.target.value)}>
                 <option value="accountant">Accountant</option>
                 <option value="viewer">Viewer (read-only)</option>
-              </select>
+              </Select>
             </label>
             <button disabled={busy} onClick={() => save(email, role)} className="flex items-center gap-2 px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60">
               <UserPlus className="w-4 h-4" /> Add member
@@ -124,10 +127,10 @@ export default function TeamSettings() {
                 <tr key={m.id}>
                   <td className="px-4 py-2.5">{m.email}</td>
                   <td className="px-4 py-2.5">
-                    <select className={field} value={m.role} onChange={(e) => save(m.email, e.target.value)}>
+                    <Select className={field} value={m.role} onChange={(e) => save(m.email, e.target.value)}>
                       <option value="accountant">Accountant</option>
                       <option value="viewer">Viewer</option>
-                    </select>
+                    </Select>
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <button onClick={() => remove(m)} className="p-1.5 text-red-500 hover:bg-red-50 rounded" aria-label={`Remove ${m.email}`}>

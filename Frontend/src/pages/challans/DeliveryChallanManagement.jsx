@@ -20,6 +20,9 @@ import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { authJsonHeaders } from "../../lib/authHeaders";
 
 import { backendUrl } from "../../lib/backend";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const ConfirmationModal = ({
   isOpen,
@@ -365,16 +368,10 @@ export default function DeliveryChallanManagement() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Delivery Challan Management
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Manage all your delivery challans in one place
-            </p>
-          </div>
-        </header>
+        <TopBar
+          title="Delivery Challans"
+          subtitle="Manage all your delivery challans in one place"
+        />
 
         <main className="mt-6 flex flex-col gap-6">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -446,7 +443,7 @@ export default function DeliveryChallanManagement() {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Customer</label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterClientId}
                             onChange={(e) => setFilterClientId(e.target.value)}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -457,10 +454,7 @@ export default function DeliveryChallanManagement() {
                                 {c.name}
                               </option>
                             ))}
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
 
@@ -468,7 +462,7 @@ export default function DeliveryChallanManagement() {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-xs text-gray-500 mb-1">From Date</label>
-                          <input
+                          <DateInput
                             type="date"
                             max="9999-12-31"
                             value={filterFromDate}
@@ -478,7 +472,7 @@ export default function DeliveryChallanManagement() {
                         </div>
                         <div>
                           <label className="block text-xs text-gray-500 mb-1">To Date</label>
-                          <input
+                          <DateInput
                             type="date"
                             max="9999-12-31"
                             value={filterToDate}

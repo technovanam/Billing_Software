@@ -24,11 +24,21 @@ async function signIn(page) {
     await page.waitForURL(/\/dashboard/, { timeout: 30000 });
 }
 
-// Pick the first real option of a <select> (index 0 is the "Select…" prompt).
-async function pickFirst(select) {
-    await expect(select.locator('option').nth(1)).toBeAttached({ timeout: 15000 });
-    const value = await select.locator('option').nth(1).getAttribute('value');
-    await select.selectOption(value || { index: 1 });
+// The app's dropdowns are custom listboxes (components/ui/Select.jsx):
+// click the trigger, then click an option in the panel.
+async function chooseOption(page, trigger, value) {
+    await trigger.click();
+    await page.locator(`[role="option"][data-value="${value}"]`).first().click();
+}
+
+// Pick the first real option (index 0 is the "Select…" prompt).
+async function pickFirst(trigger) {
+    const page = trigger.page();
+    await expect(trigger).toBeEnabled({ timeout: 15000 });
+    await trigger.click();
+    const option = page.locator('[role="listbox"] [role="option"]').nth(1);
+    await expect(option).toBeVisible({ timeout: 15000 });
+    await option.click();
 }
 
 // Accept window.confirm dialogs raised by delete buttons.
@@ -100,7 +110,7 @@ test.describe('books flows (signed in)', () => {
         await page.getByRole('button', { name: /New receipt voucher/i }).click();
         await pickFirst(page.getByLabel(/^Customer \*/));
         await page.getByLabel(/Amount received/i).fill('11800');
-        await page.getByLabel(/GST rate of the supply/i).selectOption('18');
+        await chooseOption(page, page.getByLabel(/GST rate of the supply/i), '18');
         await expect(page.getByText('Value of advance')).toBeVisible();
         await expect(page.getByText('₹10,000.00')).toBeVisible();
         await page.getByRole('button', { name: /Save receipt voucher/i }).click();
@@ -174,7 +184,7 @@ test.describe('books flows (signed in)', () => {
         await page.getByRole('button', { name: 'Data', exact: true }).click();
         const download = page.waitForEvent('download');
         await page.getByRole('button', { name: /Template/i }).click();
-        expect((await download).suggestedFilename()).toBe('kanakku-customers-template.xlsx');
+        expect((await download).suggestedFilename()).toBe('bill-ai-customers-template.xlsx');
     });
 
     test('team access validates the email before saving', async ({ page }) => {

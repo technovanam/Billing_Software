@@ -1,8 +1,11 @@
 // Shared building blocks for the public marketing pages: header, footer,
-// page hero and the small card helpers used across them.
-import { useState, useEffect } from "react";
-import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, ArrowRight, ArrowUp, Globe, Building2, CheckCircle2 } from "lucide-react";
+// page hero and the small card helpers used across them. Header, footer and
+// hero follow the Techno Vanam site's layout and motion, in Bill AI blue.
+import { useState, useEffect, useRef } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowUpRight, ArrowUp, CheckCircle2 } from "lucide-react";
+import { motion, AnimatePresence, useScroll, useSpring, useMotionValueEvent } from "framer-motion";
+import { EASE_OUT, LineHeading, MarqueeKeyframes, ClosingBanner } from "./motion/kit";
 
 export const LOGO_ICON = "/Icon@4x-8.png";
 
@@ -72,14 +75,34 @@ export function Badge({ children, icon: Icon }) {
   );
 }
 
+// Centred section heading: dot label, lines that slide up, fading lead text
 export function SectionHeader({ badge, title, desc }) {
   return (
-    <div className="text-center mb-12">
-      <div className="mb-4">
-        <Badge>{badge}</Badge>
-      </div>
-      <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">{title}</h2>
-      <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto">{desc}</p>
+    <div className="text-center mb-14">
+      {badge && (
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500 mb-4"
+        >
+          <span className="w-2 h-2 rounded-full bg-blue-600" />
+          {badge}
+        </motion.p>
+      )}
+      <LineHeading lines={[title]} className="text-[clamp(2rem,3.6vw,3.6rem)] font-medium leading-[1.08] tracking-[-0.03em] text-neutral-900" />
+      {desc && (
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7, delay: 0.25, ease: EASE_OUT }}
+          className="mt-5 text-base sm:text-lg text-neutral-600 max-w-2xl mx-auto"
+        >
+          {desc}
+        </motion.p>
+      )}
     </div>
   );
 }
@@ -87,9 +110,9 @@ export function SectionHeader({ badge, title, desc }) {
 export function Brand({ dark = false }) {
   return (
     <div className="flex items-center gap-2.5 flex-shrink-0">
-      <img src={LOGO_ICON} alt="Kanakku Desk logo" className="h-9 w-auto object-contain" />
+      <img src={LOGO_ICON} alt="Bill AI logo" className="h-9 w-auto object-contain" />
       <div className="leading-tight">
-        <span className={`block text-base font-bold ${dark ? "text-white" : "text-gray-900"}`}>Kanakku Desk</span>
+        <span className={`block text-base font-bold ${dark ? "text-white" : "text-gray-900"}`}>Bill AI</span>
         <span className={`block text-[10px] font-semibold uppercase tracking-widest -mt-0.5 ${dark ? "text-blue-400" : "text-blue-600"}`}>
           GST Billing
         </span>
@@ -98,71 +121,81 @@ export function Brand({ dark = false }) {
   );
 }
 
-// Hero band at the top of each inner marketing page, laid out like the home
-// hero: one full screen, content centred, and an optional `stats` row of
-// cards pinned to the bottom. With `visual` it splits into text + visual.
-export function PageHero({ badge, badgeIcon, title, highlight, desc, children, visual, stats }) {
-  const heading = (
-    <h1
-      className={`text-4xl sm:text-5xl xl:text-6xl font-bold text-gray-900 leading-[1.1] mb-5 ${visual ? "" : "max-w-4xl mx-auto"}`}
-    >
-      {title}
-      {highlight && (
-        <>
-          {" "}
-          <span className="text-blue-600">{highlight}</span>
-        </>
+/* ─── Page hero ──────────────────────────────────────────────────────────── */
+
+const STAT_TONES = ["bg-white text-neutral-900 border border-neutral-200", "bg-blue-600 text-white", "bg-neutral-950 text-white", "bg-blue-50 text-neutral-900 border border-blue-100"];
+
+// Hero at the top of each inner marketing page: one full screen, a dot label,
+// headline lines sliding up from a mask, then the lead, actions and an
+// optional `visual`. Optional `stats` roll up as cards along the bottom.
+export function PageHero({ badge, title, highlight, desc, children, visual, stats }) {
+  const lines = highlight ? [title, `*${highlight}*`] : [title];
+  const text = (
+    <>
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500"
+      >
+        <span className="w-2 h-2 rounded-full bg-blue-600" />
+        {badge}
+      </motion.p>
+      <LineHeading
+        as="h1"
+        inView={false}
+        lines={lines}
+        className={`mt-5 font-medium leading-[1.02] tracking-[-0.04em] text-neutral-900 ${
+          visual ? "text-[clamp(2.4rem,3.9vw,4.4rem)]" : "text-[clamp(2.6rem,4.6vw,5.4rem)] max-w-5xl mx-auto"
+        }`}
+      />
+      <motion.p
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 0.45, ease: EASE_OUT }}
+        className={`mt-6 text-base sm:text-[19px] sm:leading-[1.45] text-neutral-600 ${visual ? "max-w-xl mx-auto lg:mx-0" : "max-w-2xl mx-auto"}`}
+      >
+        {desc}
+      </motion.p>
+      {children && (
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.6, ease: EASE_OUT }}>
+          {children}
+        </motion.div>
       )}
-    </h1>
+    </>
   );
 
   return (
-    <section className="relative min-h-screen flex flex-col bg-slate-50 border-b border-gray-200 pt-16 overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-60 pointer-events-none"
-        style={{ backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)", backgroundSize: "22px 22px" }}
-        aria-hidden="true"
-      />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-slate-50 to-transparent pointer-events-none" aria-hidden="true" />
-
+    <section className="relative min-h-screen flex flex-col bg-white pt-32 lg:pt-36 overflow-hidden">
       <div className="relative flex-1 flex items-center">
-        <div className={`${CONTAINER} py-10 lg:py-12`}>
+        <div className={`${CONTAINER} pb-12`}>
           {visual ? (
-            <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-              <div className="text-center lg:text-left">
-                <div className="mb-6">
-                  <Badge icon={badgeIcon}>{badge}</Badge>
-                </div>
-                {heading}
-                <p className="text-base sm:text-lg text-gray-600 max-w-xl mx-auto lg:mx-0 leading-relaxed">{desc}</p>
-                {children}
-              </div>
-              <div>{visual}</div>
+            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+              <div className="text-center lg:text-left">{text}</div>
+              <motion.div initial={{ opacity: 0, y: 60, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, delay: 0.35, ease: EASE_OUT }}>
+                {visual}
+              </motion.div>
             </div>
           ) : (
-            <div className="text-center">
-              <div className="mb-6">
-                <Badge icon={badgeIcon}>{badge}</Badge>
-              </div>
-              {heading}
-              <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">{desc}</p>
-              {children}
-            </div>
+            <div className="text-center">{text}</div>
           )}
         </div>
       </div>
 
       {stats && (
-        <div className={`relative ${CONTAINER} pb-8`}>
+        <div className={`relative ${CONTAINER} pb-10`}>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {stats.map((s) => (
-              <div key={s.label} className="bg-white p-3 sm:p-4 rounded-lg border border-gray-200 shadow-sm flex items-center gap-3">
-                <IconChip icon={s.icon} tone={s.tone} />
-                <div className="min-w-0">
-                  <div className="text-lg sm:text-xl font-bold text-gray-900">{s.value}</div>
-                  <div className="text-xs text-gray-500 truncate">{s.label}</div>
-                </div>
-              </div>
+            {stats.map((s, i) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.7 + i * 0.08, ease: EASE_OUT }}
+                className={`rounded-[20px] p-4 sm:p-5 flex flex-col ${STAT_TONES[i % STAT_TONES.length]}`}
+              >
+                <span className="text-2xl sm:text-4xl font-medium tracking-[-0.04em] leading-none">{s.value}</span>
+                <span className="mt-4 pt-3 border-t border-current/15 text-xs sm:text-sm opacity-75">{s.label}</span>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -171,20 +204,20 @@ export function PageHero({ badge, badgeIcon, title, highlight, desc, children, v
   );
 }
 
-// Primary + secondary call-to-action buttons used in page heroes
-export function HeroActions({ primary = { label: "Start for free", to: "/signup" }, secondary, center = false }) {
+// Primary + secondary call-to-action pills used in page heroes
+export function HeroActions({ primary = { label: "Try the live demo", to: "/signin" }, secondary, center = false }) {
   return (
-    <div className={`flex flex-col sm:flex-row gap-3 mt-8 ${center ? "justify-center" : "justify-center lg:justify-start"}`}>
+    <div className={`flex flex-col sm:flex-row flex-wrap gap-4 mt-10 ${center ? "justify-center" : "justify-center lg:justify-start"}`}>
       <Link
         to={primary.to}
-        className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-3 rounded-lg shadow-sm transition-colors"
+        className="inline-flex items-center justify-center h-[56px] px-10 rounded-full bg-blue-600 border border-blue-600 text-white text-base sm:text-lg hover:bg-blue-700 transition-colors"
       >
-        {primary.label} <ArrowRight className="w-4 h-4" />
+        {primary.label}
       </Link>
       {secondary && (
         <Link
           to={secondary.to}
-          className="inline-flex items-center justify-center gap-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-sm font-medium px-5 py-3 rounded-lg transition-colors"
+          className="inline-flex items-center justify-center h-[56px] px-10 rounded-full border border-neutral-900/90 text-neutral-900 text-base sm:text-lg hover:bg-neutral-900 hover:text-white transition-colors"
         >
           {secondary.label}
         </Link>
@@ -193,13 +226,13 @@ export function HeroActions({ primary = { label: "Start for free", to: "/signup"
   );
 }
 
-// Row of green-tick reassurance points
+// Row of reassurance points
 export function TrustRow({ items, center = false }) {
   return (
-    <ul className={`flex flex-wrap gap-x-5 gap-y-2 mt-6 ${center ? "justify-center" : "justify-center lg:justify-start"}`}>
+    <ul className={`flex flex-wrap gap-x-6 gap-y-2 mt-7 ${center ? "justify-center" : "justify-center lg:justify-start"}`}>
       {items.map((t) => (
-        <li key={t} className="flex items-center gap-1.5 text-sm text-gray-600">
-          <CheckCircle2 className="w-4 h-4 text-green-500" />
+        <li key={t} className="flex items-center gap-1.5 text-sm text-neutral-600">
+          <CheckCircle2 className="w-4 h-4 text-blue-600" />
           {t}
         </li>
       ))}
@@ -207,203 +240,268 @@ export function TrustRow({ items, center = false }) {
   );
 }
 
-// Dark call-to-action band placed at the bottom of inner pages
-export function CtaBand({ title, desc, primary = { label: "Get started free", to: "/signup" }, secondary }) {
+// Blue closing card that sits half over the dark footer
+export function CtaBand({ title, desc, primary = { label: "Try the live demo", to: "/signin" }, secondary }) {
+  const words = primary.label.split(" ");
+  const half = Math.ceil(words.length / 2);
   return (
-    <section className="py-16 bg-white">
-      <div className={CONTAINER}>
-        <div className="relative overflow-hidden rounded-2xl bg-blue-600 px-6 py-12 sm:px-12 text-center">
-          <div
-            className="absolute inset-0 opacity-20 pointer-events-none"
-            style={{ backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)", backgroundSize: "20px 20px" }}
-            aria-hidden="true"
-          />
-          <div className="relative">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">{title}</h2>
-            <p className="text-blue-100 text-sm sm:text-base mt-3 max-w-xl mx-auto">{desc}</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-3 mt-8">
-              <Link
-                to={primary.to}
-                className="inline-flex items-center justify-center gap-2 bg-white hover:bg-blue-50 text-blue-700 text-sm font-semibold px-6 py-3 rounded-lg transition-colors"
-              >
-                {primary.label} <ArrowRight className="w-4 h-4" />
-              </Link>
-              {secondary && (
-                <Link
-                  to={secondary.to}
-                  className="inline-flex items-center justify-center text-sm font-medium text-white border border-blue-400 hover:bg-blue-700 px-6 py-3 rounded-lg transition-colors"
-                >
+    <>
+      <ClosingBanner
+        title={[title, ""]}
+        text={
+          <>
+            {desc}
+            {secondary && (
+              <>
+                {" "}
+                <Link to={secondary.to} className="underline underline-offset-4 decoration-white/60 hover:decoration-white">
                   {secondary.label}
                 </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+              </>
+            )}
+          </>
+        }
+        button={[words.slice(0, half).join(" "), words.slice(half).join(" ")]}
+        to={primary.to}
+      />
+    </>
   );
 }
 
 /* ─── Header ─────────────────────────────────────────────────────────────── */
 
 export const NAV_LINKS = [
+  { label: "Home", to: "/" },
   { label: "Features", to: "/features" },
   { label: "Solutions", to: "/solutions" },
-  { label: "Integrations", to: "/integrations" },
-  { label: "Pricing", to: "/pricing" },
-  { label: "FAQ", to: "/#faq" },
+  { label: "Contact", to: "/contact" },
+  { label: "Sign In", to: "/signin" },
 ];
 
-function navClass(isActive) {
-  return `text-sm font-medium px-3.5 py-1.5 rounded-lg transition-colors ${
-    isActive ? "bg-white text-blue-600 shadow-sm" : "text-gray-600 hover:text-gray-900"
-  }`;
-}
-
-export function Navbar() {
-  const navigate = useNavigate();
+// Fixed bar with the wordmark and a ring CTA; it hides on scroll down and
+// returns on scroll up. The round blue menu button sits bottom-left, shows
+// scroll progress on its ring and opens a dark panel with the page links.
+export function Navbar({ dark = false }) {
   const { pathname, hash } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [solid, setSolid] = useState(false);
+  const [atFooter, setAtFooter] = useState(false);
+  const menuRef = useRef(null);
+  // On a dark page the bar keeps white text and turns dark when solid
+  const light = dark;
+  const lastY = useRef(0);
+  const { scrollY, scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    setSolid(y > 80);
+    const delta = y - lastY.current;
+    if (y < 120) setHidden(false);
+    else if (delta > 6) setHidden(true);
+    else if (delta < -6) setHidden(false);
+    if (Math.abs(delta) > 6 || y < 120) lastY.current = y;
+  });
+
+  useEffect(() => setOpen(false), [pathname, hash]);
+
+  // Hide the floating menu once the footer is in view
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer) return undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      setAtFooter(entry.isIntersecting);
+      if (entry.isIntersecting) setOpen(false);
+    });
+    io.observe(footer);
+    return () => io.disconnect();
+  }, [pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => setMobileOpen(false), [pathname, hash]);
+    if (!open) return undefined;
+    const dismiss = (e) => {
+      if (e.type === "keydown" ? e.key === "Escape" : !menuRef.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [open]);
 
   // Same-page hash links scroll instead of re-navigating
-  const handleHashLink = (e, to) => {
+  const handleLink = (e, to) => {
     const [path, anchor] = to.split("#");
     if (anchor && (path || "/") === pathname) {
       e.preventDefault();
-      setMobileOpen(false);
+      setOpen(false);
       scrollTo(`#${anchor}`);
+    } else if (to === pathname) {
+      e.preventDefault();
+      setOpen(false);
+      scrollToTop();
     }
   };
 
-  const isActive = (to) => (to.includes("#") ? false : pathname === to);
-
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
-        scrolled || mobileOpen ? "bg-white border-b border-gray-200 shadow-sm" : "bg-white/70 backdrop-blur-md border-b border-transparent"
-      }`}
-    >
-      <div className={CONTAINER}>
-        <div className="flex items-center justify-between h-16 gap-4">
-          <Link to="/" onClick={() => pathname === "/" && scrollToTop()}>
-            <Brand />
+    <>
+      <motion.header
+        animate={{ y: hidden ? -129 : 0, opacity: hidden ? 0 : 1 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
+        className={`fixed top-0 inset-x-0 z-50 px-[54px] max-md:px-5 pointer-events-none transition-[padding,background-color,box-shadow] duration-500 ${
+          solid ? `py-3 backdrop-blur-md ${dark ? "bg-[#05070d]/85 shadow-[0_1px_0_rgba(255,255,255,0.06)]" : "bg-white/90 shadow-[0_1px_0_rgba(0,0,0,0.06)]"}` : "pt-[34px] max-md:pt-4"
+        }`}
+      >
+        <div className="flex items-center justify-between h-[54px]">
+          <Link
+            to="/"
+            onClick={(e) => handleLink(e, "/")}
+            aria-label="Bill AI home"
+            className={`pointer-events-auto flex items-center gap-[10px] text-[26px] max-md:text-[22px] font-medium tracking-[-0.03em] leading-none transition-colors duration-500 ${light ? "text-white" : "text-neutral-900"}`}
+          >
+            <img src={LOGO_ICON} alt="" className="h-[32px] max-md:h-[28px] w-auto" />
+            <span>
+              Bill AI<span className="text-blue-600">.</span>
+            </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 bg-slate-50 border border-gray-200 rounded-xl p-1">
-            {NAV_LINKS.map((link) =>
-              link.to.includes("#") ? (
-                <Link key={link.to} to={link.to} onClick={(e) => handleHashLink(e, link.to)} className={navClass(false)}>
-                  {link.label}
-                </Link>
-              ) : (
-                <NavLink key={link.to} to={link.to} className={() => navClass(isActive(link.to))}>
-                  {link.label}
-                </NavLink>
-              )
-            )}
-          </nav>
-
-          <div className="hidden lg:flex items-center gap-2">
-            <Link
-              to="/signin"
-              className="text-sm font-medium text-gray-700 hover:bg-gray-50 border border-gray-200 px-4 py-2 rounded-lg transition-colors"
-            >
+          <div className="pointer-events-auto flex items-center gap-6">
+            <Link to="/signin" className={`hidden md:inline text-[15px] font-medium hover:text-blue-600 transition-colors ${light ? "text-white" : "text-neutral-900"}`}>
               Sign In
             </Link>
-            <button
-              onClick={() => navigate("/signup")}
-              className="text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
-            >
-              Get Started
-            </button>
+            <Link to="/signup" className={`group flex items-center gap-[14px] text-[15px] font-medium transition-colors ${light ? "text-white" : "text-neutral-900"}`}>
+              <span className="hidden sm:inline">Get Started</span>
+              <span className={`relative w-[54px] h-[54px] rounded-full border-[1.6px] ${light ? "border-white" : "border-neutral-900"} overflow-hidden flex items-center justify-center transition-colors duration-300 group-hover:border-blue-600 group-hover:text-white`}>
+                <span className="absolute inset-0 rounded-full bg-blue-600 scale-0 translate-y-1/2 group-hover:scale-100 group-hover:translate-y-0 transition-transform duration-500 ease-out" />
+                <ArrowUpRight size={22} strokeWidth={1.75} className="relative transition-transform duration-300 group-hover:rotate-45" />
+              </span>
+            </Link>
           </div>
-
-          <button
-            className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
         </div>
+      </motion.header>
 
-        {mobileOpen && (
-          <div className="lg:hidden border-t border-gray-100 py-3 space-y-1">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={(e) => handleHashLink(e, link.to)}
-                className={`block px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                  isActive(link.to) ? "bg-blue-50 text-blue-600" : "text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="pt-3 mt-2 border-t border-gray-100 grid grid-cols-2 gap-2 pb-1">
-              <Link to="/signin" className="text-center py-2.5 text-sm font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50">
-                Sign In
-              </Link>
-              <button
-                onClick={() => navigate("/signup")}
-                className="py-2.5 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-              >
-                Get Started
-              </button>
-            </div>
-          </div>
-        )}
+      <div
+        ref={menuRef}
+        aria-hidden={atFooter}
+        className={`fixed left-[32px] bottom-[32px] max-md:left-4 max-md:bottom-4 z-[60] transition-all duration-500 ${
+          atFooter ? "opacity-0 scale-50 pointer-events-none" : "opacity-100 scale-100"
+        }`}
+      >
+        <AnimatePresence>
+          {open && (
+            <motion.nav
+              aria-label="Main"
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.4 }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
+              style={{ transformOrigin: "36px calc(100% - 36px)" }}
+              className="absolute left-0 bottom-0 w-[400px] max-w-[calc(100vw-2rem)] rounded-[38px] bg-[#131313] border border-white/10 pt-[38px] px-[40px] pb-[118px] shadow-[0_30px_80px_-24px_rgba(0,0,0,0.35)]"
+            >
+              <ul className="flex flex-col gap-[2px]">
+                {NAV_LINKS.map((item, i) => (
+                  <motion.li key={item.to} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.04, duration: 0.4 }}>
+                    <NavLink
+                      to={item.to}
+                      end
+                      onClick={(e) => handleLink(e, item.to)}
+                      className={() =>
+                        `block py-[7px] text-[32px] max-md:text-[26px] font-medium leading-[1.25] tracking-[-0.02em] transition-colors ${
+                          !item.to.includes("#") && pathname === item.to ? "text-blue-500" : "text-white hover:text-blue-400"
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          className="relative w-[72px] h-[72px] rounded-full flex items-center justify-center bg-blue-600 shadow-[0_10px_30px_-8px_rgba(37,99,235,0.6)] transition-colors duration-300 cursor-pointer"
+        >
+          {!open && (
+            <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90" aria-hidden="true">
+              <circle cx="36" cy="36" r="32" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1.6" />
+              <motion.circle cx="36" cy="36" r="32" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" style={{ pathLength: progress }} />
+            </svg>
+          )}
+          <span className="relative block w-5 h-2" aria-hidden="true">
+            <span
+              className={`absolute left-1/2 -translate-x-1/2 h-[2px] rounded-[1px] bg-white transition-all duration-300 ${
+                open ? "w-4 top-1/2 -translate-y-1/2 rotate-45" : "w-5 top-0"
+              }`}
+            />
+            <span
+              className={`absolute left-1/2 -translate-x-1/2 h-[2px] rounded-[1px] bg-white transition-all duration-300 ${
+                open ? "w-4 top-1/2 -translate-y-1/2 -rotate-45" : "w-5 bottom-0"
+              }`}
+            />
+          </span>
+        </button>
       </div>
-    </header>
+    </>
   );
 }
 
 /* ─── Footer ─────────────────────────────────────────────────────────────── */
 
 const FOOTER_COLUMNS = [
-  {
-    title: "Product",
-    links: [
-      { label: "Features", to: "/features" },
-      { label: "Solutions", to: "/solutions" },
-      { label: "Integrations", to: "/integrations" },
-      { label: "Pricing", to: "/pricing" },
-    ],
-  },
-  {
-    title: "Explore",
-    links: [
-      { label: "Modules", to: "/#modules" },
-      { label: "AI Assistant", to: "/#ai-assistant" },
-      { label: "How It Works", to: "/#how-it-works" },
-      { label: "Security", to: "/#about" },
-    ],
-  },
-  {
-    title: "Support",
-    links: [
-      { label: "FAQ", to: "/#faq" },
-      { label: "Contact Sales", to: "/pricing#contact-sales" },
-      { label: "Sign In", to: "/signin" },
-      { label: "Create Account", to: "/signup" },
-    ],
-  },
+  [
+    { label: "Features", to: "/features" },
+    { label: "Solutions", to: "/solutions" },
+    { label: "Contact", to: "/contact" },
+  ],
+  [
+    { label: "Modules", to: "/#modules" },
+    { label: "AI Assistant", to: "/#ai-assistant" },
+    { label: "How It Works", to: "/#how-it-works" },
+    { label: "FAQ", to: "/#faq" },
+  ],
+  [
+    { label: "Sign In", to: "/signin" },
+    { label: "Live Demo", to: "/signin" },
+    { label: "Request Access", to: "/signup" },
+  ],
+  [
+    { label: "Privacy Policy", to: "/privacy" },
+    { label: "Terms & Conditions", to: "/terms" },
+    { label: "Refund Policy", to: "/refund-policy" },
+  ],
 ];
 
-export function Footer({ showCta = true }) {
-  const navigate = useNavigate();
+const footLink = "text-[length:max(1.1vw,13.9px)] max-lg:text-base leading-[1.3] text-white hover:text-blue-400 transition-colors";
+
+// With `curtain`, the footer sits fixed behind the page and is uncovered as
+// the last section scrolls away (clip-path keeps it hidden until then).
+function FooterShell({ curtain, children }) {
+  const inner = useRef(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (!curtain || !inner.current) return undefined;
+    const ro = new ResizeObserver(([e]) => setH(e.contentRect.height));
+    ro.observe(inner.current);
+    return () => ro.disconnect();
+  }, [curtain]);
+  if (!curtain) return <footer className="bg-neutral-950 text-white">{children}</footer>;
+  return (
+    <footer className="relative" style={{ height: h, clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)" }}>
+      <div ref={inner} className="fixed bottom-0 inset-x-0 bg-neutral-950 text-white">
+        {children}
+      </div>
+    </footer>
+  );
+}
+
+export function Footer({ curtain = false }) {
   const { pathname } = useLocation();
   const year = new Date().getFullYear();
 
@@ -416,96 +514,79 @@ export function Footer({ showCta = true }) {
   };
 
   return (
-    <footer className="bg-gray-900 text-gray-400">
-      <div className={CONTAINER}>
-        {/* CTA strip */}
-        {showCta && (
-        <div className="py-10 border-b border-gray-800 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">Ready to simplify your billing?</h2>
-            <p className="text-sm text-gray-400 mt-1">Create your account and send your first GST invoice in minutes.</p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0 w-full sm:w-auto">
-            <button
-              onClick={() => navigate("/signup")}
-              className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors"
-            >
-              Get Started <ArrowRight className="w-4 h-4" />
-            </button>
-            <Link
-              to="/signin"
-              className="inline-flex items-center justify-center text-sm font-medium text-gray-200 border border-gray-700 hover:bg-gray-800 px-5 py-2.5 rounded-lg transition-colors"
-            >
-              Sign In
-            </Link>
-          </div>
-        </div>
-        )}
-
-        {/* Link columns */}
-        <div className="py-12 grid grid-cols-2 md:grid-cols-5 gap-8">
-          <div className="col-span-2">
-            <Brand dark />
-            <p className="text-sm leading-relaxed text-gray-500 max-w-xs mt-4">
-              Professional billing and invoicing software built for Indian businesses. Simple, fast, and GST-ready.
-            </p>
-            <div className="mt-5 space-y-2">
-              <a
-                href="https://www.technovanam.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
-              >
-                <Globe className="w-4 h-4" /> www.technovanam.in
-              </a>
-              <Link
-                to="/pricing#contact-sales"
-                onClick={(e) => handleLink(e, "/pricing#contact-sales")}
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
-              >
-                <Building2 className="w-4 h-4" /> Talk to sales
-              </Link>
-            </div>
-          </div>
-
-          {FOOTER_COLUMNS.map((col) => (
-            <div key={col.title}>
-              <h4 className="text-white text-xs font-semibold mb-4 uppercase tracking-wider">{col.title}</h4>
-              <ul className="space-y-2.5">
-                {col.links.map((l) => (
-                  <li key={l.label}>
-                    <Link to={l.to} onClick={(e) => handleLink(e, l.to)} className="text-sm text-gray-500 hover:text-white transition-colors">
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div className="border-t border-gray-800 py-6 flex items-center justify-between gap-3">
-          <p className="text-xs text-gray-500">&copy; {year} Techno Vanam Innovations</p>
-          <button
-            onClick={scrollToTop}
-            className="w-8 h-8 rounded-lg border border-gray-700 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
-            aria-label="Back to top"
+    <FooterShell curtain={curtain}>
+      <div className="pt-[7.8vw] max-lg:pt-28 pb-[3.9vw] max-lg:pb-10 px-[3.9vw] max-lg:px-6 flex flex-col lg:flex-row lg:justify-between gap-10">
+        <div className="lg:w-[36vw]">
+          <Link
+            to="/"
+            aria-label="Bill AI home"
+            className="inline-flex items-center gap-[1vw] max-lg:gap-3 text-[4.56vw] max-lg:text-[clamp(1.6rem,9.2vw,3rem)] font-medium leading-none tracking-[-0.04em] whitespace-nowrap"
           >
-            <ArrowUp className="w-4 h-4" />
+            <img src={LOGO_ICON} alt="" className="h-[0.9em] w-auto" />
+            <span>
+              Bill AI<span className="text-blue-500">.</span>
+            </span>
+          </Link>
+          <p className="mt-[1.1vw] max-lg:mt-4 text-[length:max(0.98vw,12.3px)] max-lg:text-sm leading-[1.5] text-white/80">
+            Professional GST billing and invoicing for Indian businesses. Invoices, challans, payments, expenses and reports in one simple desk.
+          </p>
+          <p className="mt-[0.8vw] max-lg:mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[length:max(1.1vw,13.9px)] max-lg:text-sm">
+            <a href="https://www.technovanam.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-400 transition-colors">
+              www.technovanam.in
+            </a>
+            <span className="w-1 h-1 rounded-full bg-white" aria-hidden="true" />
+            <Link to="/contact" className="hover:text-blue-400 transition-colors">
+              Talk to sales
+            </Link>
+          </p>
+        </div>
+
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-[6vw] gap-y-8 max-lg:gap-x-14 lg:mr-[3.9vw]">
+          {FOOTER_COLUMNS.map((col, i) => (
+            <ul key={i} className="flex flex-col gap-[0.65vw] max-lg:gap-2 min-w-[9vw]">
+              {col.map((l) => (
+                <li key={l.label}>
+                  <Link to={l.to} onClick={(e) => handleLink(e, l.to)} className={footLink}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </nav>
+      </div>
+
+      <div className="grid lg:grid-cols-3 border-t border-white/10 text-[length:max(1.04vw,13.1px)] max-lg:text-sm">
+        <p className="h-[5.86vw] max-lg:h-auto max-lg:py-5 flex items-center px-[3.9vw] max-lg:px-6 text-white/80">GST-ready billing, made in India</p>
+        <p className="h-[5.86vw] max-lg:h-auto max-lg:py-5 flex items-center justify-center max-lg:justify-start px-6 lg:border-l border-white/10 text-white/80">
+          © {year} Techno Vanam Innovations. All rights reserved.
+        </p>
+        <div className="h-[5.86vw] max-lg:h-auto max-lg:py-5 flex items-center justify-end max-lg:justify-start px-[3.9vw] max-lg:px-6 lg:border-l border-white/10">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Back to top"
+            className="w-[2.6vw] h-[2.6vw] min-w-10 min-h-10 rounded-full border border-white/20 flex items-center justify-center text-white hover:bg-blue-600 hover:border-blue-600 transition-colors cursor-pointer"
+          >
+            <ArrowUp className="w-[1.1vw] h-[1.1vw] min-w-4 min-h-4" />
           </button>
         </div>
       </div>
-    </footer>
+    </FooterShell>
   );
 }
 
-export function MarketingLayout({ children, footerCta = true }) {
+// `footerCta` adds the blue closing banner above the footer; `curtain`
+// reveals the footer from underneath the page
+export function MarketingLayout({ children, footerCta = true, curtain = false, navDark = false }) {
   useHashScroll();
   return (
-    <div className="font-mazzard text-slate-800 bg-white">
-      <Navbar />
+    <div className="font-mazzard text-neutral-900 bg-white overflow-x-clip">
+      <MarqueeKeyframes />
+      <Navbar dark={navDark} />
       <main>{children}</main>
-      <Footer showCta={footerCta} />
+      {footerCta && <ClosingBanner />}
+      <Footer curtain={curtain} />
     </div>
   );
 }

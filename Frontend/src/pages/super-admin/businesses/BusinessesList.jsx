@@ -18,6 +18,8 @@ import {
   Layers,
   ArrowUpDown,
 } from "lucide-react";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function BusinessesList() {
   const [searchParams] = useSearchParams();
@@ -41,7 +43,7 @@ export default function BusinessesList() {
   const navigate = useNavigate();
 
   // Status Filter Tabs
-  const statusTabs = ["All", "Active", "Trial", "Suspended", "Expired"];
+  const statusTabs = ["All", "Active", "Trial", "Past Due", "Suspended", "Expired"];
 
   // Toggle Suspend / Activate
   const handleToggleStatus = async (id, currentStatus) => {
@@ -127,14 +129,11 @@ export default function BusinessesList() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Banner & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Businesses Management</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Manage and monitor {businesses.length} registered business tenants across your platform.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Businesses Management</>}
+        subtitle={<>Manage and monitor {businesses.length} registered business tenants across your platform.</>}
+        actions={
+          <>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -145,7 +144,9 @@ export default function BusinessesList() {
             <span>Export CSV</span>
           </button>
         </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Control Bar: Status Filter Tabs + Search + Plan Selector */}
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm space-y-4">
@@ -189,7 +190,7 @@ export default function BusinessesList() {
             {/* Plan Filter */}
             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700 shadow-sm">
               <Layers className="w-3.5 h-3.5 text-gray-400" />
-              <select
+              <Select
                 value={planFilter}
                 onChange={(e) => {
                   setPlanFilter(e.target.value);
@@ -203,13 +204,13 @@ export default function BusinessesList() {
                 <option value="Professional">Professional</option>
                 <option value="Business">Business</option>
                 <option value="Enterprise">Enterprise</option>
-              </select>
+              </Select>
             </div>
 
             {/* Sort field selector */}
             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700 shadow-sm">
               <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
-              <select
+              <Select
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value)}
                 className="bg-transparent text-xs text-gray-800 focus:outline-none cursor-pointer"
@@ -218,7 +219,7 @@ export default function BusinessesList() {
                 <option value="totalSales">Sort: Sales</option>
                 <option value="usersCount">Sort: Users</option>
                 <option value="subscriptionExpiry">Sort: Expiry</option>
-              </select>
+              </Select>
             </div>
           </div>
         </div>

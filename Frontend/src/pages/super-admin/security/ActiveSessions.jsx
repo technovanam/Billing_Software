@@ -3,6 +3,7 @@ import { useActiveSessions } from "../../../hooks/useSuperAdminFirestore";
 import { Laptop, Trash2, Loader2 } from "lucide-react";
 import { doc, deleteDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function ActiveSessions() {
   const { activeSessions: sessions, loading } = useActiveSessions();
@@ -37,14 +38,11 @@ export default function ActiveSessions() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Active Admin Sessions</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Real-time inspection of authenticated control center sessions and remote device revocation.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Active Admin Sessions</>}
+        subtitle={<>Real-time inspection of authenticated control center sessions and remote device revocation.</>}
+        actions={
+          <>
         {sessions.length > 1 && (
           <button
             type="button"
@@ -55,7 +53,9 @@ export default function ActiveSessions() {
             <span>Terminate All Other Sessions</span>
           </button>
         )}
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-200 shadow-sm">

@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { useAuditLogs } from "../../../hooks/useSuperAdminFirestore";
 import { FileText, Search, Download, ShieldCheck, Clock, Eye, X, Loader2 } from "lucide-react";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function AuditLogs() {
   const { auditLogs: logs, loading } = useAuditLogs();
@@ -66,14 +68,11 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">System Audit Logs</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Immutable, tamper-evident chronological event trail for every administrative action.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>System Audit Logs</>}
+        subtitle={<>Immutable, tamper-evident chronological event trail for every administrative action.</>}
+        actions={
+          <>
         <button
           type="button"
           onClick={handleExportCSV}
@@ -83,7 +82,9 @@ export default function AuditLogs() {
           <Download className="w-3.5 h-3.5" />
           <span>Export Audit Trail</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -97,7 +98,7 @@ export default function AuditLogs() {
           />
         </div>
 
-        <select
+        <Select
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
           className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none w-full sm:w-auto cursor-pointer"
@@ -107,7 +108,7 @@ export default function AuditLogs() {
               {a.replace(/_/g, " ")}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">

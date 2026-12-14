@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Trash2, PlusCircle, CheckCircle2, AlertTriangle, XCircle, UserPlus } from "lucide-react";
+import Select from "../../components/ui/Select";
 
 const rupees = (paise) =>
   paise === null || paise === undefined ? "—" : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -95,7 +96,7 @@ function ItemRow({ item, ai }) {
       </div>
 
       {item.status !== "matched" && item.candidates?.length > 0 && (
-        <select
+        <Select
           className="mt-2 w-full rounded border border-amber-300 bg-white px-2 py-1 text-xs"
           defaultValue=""
           onChange={(e) => ai.pickProduct(item.key, item.candidates.find((c) => c.id === e.target.value))}
@@ -108,7 +109,7 @@ function ItemRow({ item, ai }) {
               {c.brand ? `${c.brand} ` : ""}{c.name} — {rupees(c.pricePaise)} ({Math.round(c.score * 100)}%)
             </option>
           ))}
-        </select>
+        </Select>
       )}
 
       {item.status === "unmatched" &&
@@ -197,7 +198,7 @@ function CustomerRow({ customer, ai, customers, onAddCustomer }) {
         {ambiguous ? <AlertTriangle className="h-4 w-4 text-amber-600" /> : <XCircle className="h-4 w-4 text-red-600" />}
         {ambiguous ? `More than one customer matches "${customer.spokenName}"` : `No customer named "${customer.spokenName}"`}
       </p>
-      <select
+      <Select
         className="mt-2 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
         defaultValue=""
         onChange={(e) => {
@@ -214,7 +215,7 @@ function CustomerRow({ customer, ai, customers, onAddCustomer }) {
             {c.phone ? ` · ${c.phone}` : ""}
           </option>
         ))}
-      </select>
+      </Select>
       {!ambiguous && onAddCustomer && <AddCustomerButton customer={customer} onAddCustomer={onAddCustomer} />}
       {!ambiguous && !onAddCustomer && <p className="mt-1 text-[11px] text-slate-500">You can also pick the client on the form after confirming.</p>}
     </div>

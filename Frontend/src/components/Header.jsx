@@ -29,7 +29,9 @@ import {
   Building2,
   ChevronDown,
   BookOpen,
-  Landmark, ClipboardList, ClipboardCheck, HandCoins, Tags, Factory } from "lucide-react";
+  Landmark, ClipboardList, ClipboardCheck, HandCoins, Tags, Factory, Lock } from "lucide-react";
+import { useSubscription } from "../context/SubscriptionContext";
+import { FEATURE_ROUTES } from "../utils/planLimits";
 
 // Sidebar: single links plus collapsible groups (Tally-style Sales / Purchases).
 // Only the group holding the current page is open, so the menu fits without scrolling.
@@ -92,6 +94,9 @@ const itemClass = (isActive, nested) =>
 
 function NavGroup({ group, open, onToggle, activePath }) {
   const Icon = group.icon;
+  // Pages outside the current plan stay visible (they show an upgrade screen).
+  const { entitlements } = useSubscription();
+  const locked = (path) => Boolean(FEATURE_ROUTES[path] && entitlements && !entitlements.has(FEATURE_ROUTES[path]));
   const containsActive = group.children.some((c) => activePath.startsWith(c.path));
   return (
     <div>
@@ -115,6 +120,7 @@ function NavGroup({ group, open, onToggle, activePath }) {
               <NavLink key={item.path} to={item.path} className={({ isActive }) => itemClass(isActive, true)}>
                 <ChildIcon className="h-4 w-4 shrink-0" />
                 <span className="flex-1 truncate">{item.name}</span>
+                {locked(item.path) && <Lock className="h-3.5 w-3.5 shrink-0 opacity-60" aria-label="Not in your plan" />}
               </NavLink>
             );
           })}
@@ -181,7 +187,7 @@ export default function Header() {
     .toUpperCase()
     .substring(0, 2);
   const headerLogo = companyProfile?.logoURL || "/Icon@4x-8.png";
-  const headerCompanyName = companyProfile?.companyName || "Kanakku Desk";
+  const headerCompanyName = companyProfile?.companyName || "Bill AI";
 
   return (
     <>
@@ -191,7 +197,7 @@ export default function Header() {
         onWheel={handleSidebarWheel}
         className="fixed left-0 top-0 h-screen w-64 border-r border-slate-200 bg-white shadow-sm z-40 flex flex-col"
       >
-        <div className="flex items-center gap-3 px-5 py-5 [@media(max-height:820px)]:py-4 border-b border-slate-200">
+        <div className="flex shrink-0 items-center gap-3 px-5 h-[84px] [@media(max-height:820px)]:h-[76px] border-b border-slate-200">
           <img
             src={headerLogo}
             alt={`${headerCompanyName} Logo`}

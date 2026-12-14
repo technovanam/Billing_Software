@@ -30,6 +30,9 @@ import html2canvas from "html2canvas";
 import { generateInvoiceHTML } from "../../utils/invoiceGenerator";
 import { invoiceTotals, sellerAddressLines } from "../../utils/gst.js";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 
 
@@ -542,7 +545,7 @@ const PDFExportModal = ({ isOpen, onClose, invoices, customers, payments, stats,
               {((reportType === "monthly") || (reportType === "client" && clientReportType === "monthly")) && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Select Month</label>
-                  <select
+                  <Select
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                     className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-0 focus:border-blue-500 border-transparent transition-all"
@@ -550,7 +553,7 @@ const PDFExportModal = ({ isOpen, onClose, invoices, customers, payments, stats,
                     {months.map((m, i) => (
                       <option key={i} value={i}>{m}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
 
@@ -561,7 +564,7 @@ const PDFExportModal = ({ isOpen, onClose, invoices, customers, payments, stats,
                     ? "Select Financial Year (Starts April 1st)"
                     : "Select Year"}
                 </label>
-                <select
+                <Select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                   className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm focus:outline-none focus:ring-0 focus:border-blue-500 border-transparent transition-all"
@@ -573,7 +576,7 @@ const PDFExportModal = ({ isOpen, onClose, invoices, customers, payments, stats,
                         : y}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="flex gap-4 mt-6">
@@ -960,18 +963,11 @@ const ReportsAnalytics = () => {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        {/* Header */}
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Reports & Analytics
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Generate comprehensive business reports and insights
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 mt-3 sm:mt-0">
+        <TopBar
+          title="Reports & Analytics"
+          subtitle="Generate comprehensive business reports and insights"
+          actions={
+            <>
             {/* Filter Dropdown */}
             <div className="relative" ref={filterDropdownRef}>
               <button
@@ -993,7 +989,7 @@ const ReportsAnalytics = () => {
                       </label>
                       <div className="relative">
                         <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <select
+                        <Select
                           value={reportType}
                           onChange={handleReportTypeChange}
                           className="w-full pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition-all appearance-none cursor-pointer"
@@ -1001,7 +997,7 @@ const ReportsAnalytics = () => {
                           <option>Monthly Report</option>
                           <option>Yearly Report</option>
                           <option>Custom Report</option>
-                        </select>
+                        </Select>
                         <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                       </div>
                     </div>
@@ -1015,7 +1011,7 @@ const ReportsAnalytics = () => {
                       {reportType === "Monthly Report" ? (
                         <div className="flex gap-2">
                           <div className="relative flex-1">
-                            <select
+                            <Select
                               value={filterMonth}
                               onChange={(e) => setFilterMonth(parseInt(e.target.value))}
                               className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition-all appearance-none cursor-pointer"
@@ -1023,10 +1019,10 @@ const ReportsAnalytics = () => {
                               {months.map((m, i) => (
                                 <option key={i} value={i}>{m}</option>
                               ))}
-                            </select>
+                            </Select>
                           </div>
                           <div className="relative flex-1">
-                            <select
+                            <Select
                               value={filterYear}
                               onChange={(e) => setFilterYear(parseInt(e.target.value))}
                               className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition-all appearance-none cursor-pointer"
@@ -1034,13 +1030,13 @@ const ReportsAnalytics = () => {
                               {Array.from({ length: 5 }, (_, i) => currentYear - i).map(y => (
                                 <option key={y} value={y}>{y}</option>
                               ))}
-                            </select>
+                            </Select>
                           </div>
                         </div>
                       ) : (
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                          <select
+                          <Select
                             value={timePeriod}
                             onChange={(e) => setTimePeriod(e.target.value)}
                             className="w-full pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1049,7 +1045,7 @@ const ReportsAnalytics = () => {
                             {reportType === "Yearly Report" &&
                               years.map((year) => <option key={year} value={year}>{`${year}-${(year + 1).toString().slice(-2)}`}</option>)}
                             {reportType === "Custom Report" && <option>Custom</option>}
-                          </select>
+                          </Select>
                           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                         </div>
                       )}
@@ -1060,7 +1056,7 @@ const ReportsAnalytics = () => {
                       <div className="pt-2 border-t border-gray-100 space-y-3">
                         <div>
                           <label className="text-xs font-medium text-gray-700 mb-1 block">From</label>
-                          <input
+                          <DateInput
                             value={fromDate}
                             onChange={(e) => setFromDate(e.target.value)}
                             type="date"
@@ -1070,7 +1066,7 @@ const ReportsAnalytics = () => {
                         </div>
                         <div>
                           <label className="text-xs font-medium text-gray-700 mb-1 block">To</label>
-                          <input
+                          <DateInput
                             value={toDate}
                             onChange={(e) => setToDate(e.target.value)}
                             type="date"
@@ -1134,8 +1130,9 @@ const ReportsAnalytics = () => {
                 </div>
               )}
             </div>
-          </div>
-        </header>
+            </>
+          }
+        />
 
 
 

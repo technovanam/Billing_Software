@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { Calculator, Edit, FileText, Plus, ReceiptIndianRupee, Trash2, Upload, X, Check, ChevronDown } from "lucide-react";
 import { useExpenses, useCustomers, useCostCentres, useAccounts } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const emptyExpense = {
   title: "",
@@ -150,12 +153,12 @@ export default function Expenses() {
 
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Expenses</h1>
-            <p className="mt-1 text-sm text-gray-600">Track business expenses for the current financial year.</p>
-          </div>
+      <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-6">
+        <TopBar
+          title="Expenses"
+          subtitle="Track business expenses for the current financial year."
+          actions={
+            <>
           {!showForm && (
             <button
               onClick={openCreate}
@@ -164,7 +167,9 @@ export default function Expenses() {
               <Plus className="h-4 w-4" /> Add Expense
             </button>
           )}
-        </header>
+            </>
+          }
+        />
 
         {showForm ? (
           <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
@@ -177,7 +182,7 @@ export default function Expenses() {
                     <label htmlFor="expense-date" className="block text-sm font-semibold text-slate-800 mb-1.5">
                       Date<span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <DateInput
                       id="expense-date"
                       type="date"
                       max="9999-12-31"
@@ -194,7 +199,7 @@ export default function Expenses() {
                       Category Name<span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <select
+                      <Select
                         id="expense-category"
                         value={form.category}
                         onChange={(e) => update("category", e.target.value)}
@@ -207,8 +212,7 @@ export default function Expenses() {
                             {cat}
                           </option>
                         ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
+                      </Select>
                     </div>
                   </div>
 
@@ -218,23 +222,23 @@ export default function Expenses() {
                       <label htmlFor="expense-paid-through" className="block text-sm font-semibold text-slate-800 mb-1.5">
                         Paid through
                       </label>
-                      <select id="expense-paid-through" value={form.paymentMethod || "Cash"} onChange={(e) => update("paymentMethod", e.target.value)} className={selectClass}>
+                      <Select id="expense-paid-through" value={form.paymentMethod || "Cash"} onChange={(e) => update("paymentMethod", e.target.value)} className={selectClass}>
                         {["Cash", "Bank Transfer", "UPI", "Card", "Cheque"].map((m) => (
                           <option key={m}>{m}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     {moneyAccounts.length > 0 && (
                       <div>
                         <label htmlFor="expense-account" className="block text-sm font-semibold text-slate-800 mb-1.5">
                           From account
                         </label>
-                        <select id="expense-account" value={form.paymentAccount || ""} onChange={(e) => update("paymentAccount", e.target.value)} className={selectClass}>
+                        <Select id="expense-account" value={form.paymentAccount || ""} onChange={(e) => update("paymentAccount", e.target.value)} className={selectClass}>
                           <option value="">Default</option>
                           {moneyAccounts.map((a) => (
                             <option key={a}>{a}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     )}
                     {costCentreNames.length > 0 && (
@@ -242,12 +246,12 @@ export default function Expenses() {
                         <label htmlFor="expense-cost-centre" className="block text-sm font-semibold text-slate-800 mb-1.5">
                           Cost centre
                         </label>
-                        <select id="expense-cost-centre" value={form.costCentre || ""} onChange={(e) => update("costCentre", e.target.value)} className={selectClass}>
+                        <Select id="expense-cost-centre" value={form.costCentre || ""} onChange={(e) => update("costCentre", e.target.value)} className={selectClass}>
                           <option value="">None</option>
                           {costCentreNames.map((c) => (
                             <option key={c}>{c}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     )}
                   </div>
@@ -273,7 +277,7 @@ export default function Expenses() {
                     </label>
                     <div className="flex rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-colors">
                       <div className="relative bg-slate-50 border-r border-slate-300 flex items-center">
-                        <select
+                        <Select
                           value={form.currency}
                           onChange={(e) => update("currency", e.target.value)}
                           className="bg-transparent pl-3.5 pr-7 py-3 text-sm font-semibold text-slate-700 outline-none cursor-pointer appearance-none"
@@ -283,8 +287,7 @@ export default function Expenses() {
                               {curr}
                             </option>
                           ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-600" />
+                        </Select>
                       </div>
                       <input
                         id="expense-amount"
@@ -337,7 +340,7 @@ export default function Expenses() {
                       Customer Name
                     </label>
                     <div className="relative">
-                      <select
+                      <Select
                         id="expense-customer"
                         value={form.customerId || ""}
                         onChange={(e) => {
@@ -354,8 +357,7 @@ export default function Expenses() {
                             {cust.name || cust.companyName}
                           </option>
                         ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
+                      </Select>
                     </div>
                   </div>
                 </div>

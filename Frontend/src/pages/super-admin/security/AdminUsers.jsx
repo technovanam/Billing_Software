@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useAdminUsers } from "../../../hooks/useSuperAdminFirestore";
 import { Shield, Plus, Key, UserCheck, X, Loader2, Copy } from "lucide-react";
 import { createAdminUser } from "../../../services/superAdminApi";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 const ROLES = ["Super Admin", "Platform Admin", "Finance Admin", "Support Admin", "Operations Admin", "Read Only Admin"];
 
@@ -44,14 +46,11 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Platform Admin Users</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Internal operators with role-based administrative control across the platform.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Platform Admin Users</>}
+        subtitle={<>Internal operators with role-based administrative control across the platform.</>}
+        actions={
+          <>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
@@ -60,7 +59,9 @@ export default function AdminUsers() {
           <Plus className="w-4 h-4" />
           <span>Add Admin User</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {loading ? (
@@ -176,7 +177,7 @@ export default function AdminUsers() {
 
               <div>
                 <label className="block text-gray-600 font-bold mb-1">Administrative Role</label>
-                <select
+                <Select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-gray-200 focus:border-blue-500 outline-none font-medium"
@@ -184,7 +185,7 @@ export default function AdminUsers() {
                   {ROLES.map((r) => (
                     <option key={r} value={r}>{r}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>

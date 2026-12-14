@@ -6,6 +6,8 @@ import Pagination from "../../components/Pagination";
 import { useProducts } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import ProductAliasesSection from "../../components/ai-command/ProductAliasesSection";
+import Select from "../../components/ui/Select";
+import TopBar from "../../components/ui/TopBar";
 
 const ModalWrapper = ({ children, onClose, maxWidth = "max-w-md" }) => (
   <div
@@ -42,6 +44,8 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
   const [cessRate, setCessRate] = useState("");
   const [trackBatches, setTrackBatches] = useState(false);
   const [openingStock, setOpeningStock] = useState("");
+  const [reorderLevel, setReorderLevel] = useState("");
+  const [minOrderQty, setMinOrderQty] = useState("");
   const [description, setDescription] = useState("");
   // ── Stock & catalogue fields ────────────────────────────────────────────
   const [sku, setSku] = useState("");
@@ -62,6 +66,8 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
       setCessRate(productToEdit.cessRate ? String(productToEdit.cessRate) : "");
       setTrackBatches(Boolean(productToEdit.trackBatches));
       setOpeningStock(productToEdit.openingStock ?? "");
+      setReorderLevel(productToEdit.reorderLevel ?? "");
+      setMinOrderQty(productToEdit.minOrderQty ?? "");
       setDescription(productToEdit.description || "");
       // Stock & catalogue fields (optional — may not exist on older products)
       setSku(productToEdit.sku || "");
@@ -77,6 +83,8 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
       setUnit("");
       setGstRate("18");
       setOpeningStock("");
+      setReorderLevel("");
+      setMinOrderQty("");
       setDescription("");
       setSku("");
       setBrand("");
@@ -94,6 +102,8 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
       cessRate: Number(cessRate) || 0,
       trackBatches,
       openingStock: openingStock === "" ? "" : Number(openingStock),
+      reorderLevel: Number(reorderLevel) || 0,
+      minOrderQty: Number(minOrderQty) || 0,
       // Stock & catalogue fields — always included, empty string if not set
       sku: sku.trim(),
       brand: brand.trim(),
@@ -174,7 +184,7 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
               <label htmlFor="gstRate" className="block text-sm text-gray-700 mb-1">
                 GST Rate *
               </label>
-              <select
+              <Select
                 id="gstRate"
                 value={gstRate}
                 onChange={(e) => setGstRate(e.target.value)}
@@ -183,7 +193,7 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
                 {GST_RATES.map((r) => (
                   <option key={r} value={String(r)}>{r}%</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="cessRate" className="block text-sm text-gray-700 mb-1">
@@ -210,7 +220,7 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
               <label htmlFor="productUnit" className="block text-sm text-gray-700 mb-1">
                 Unit *
               </label>
-              <select
+              <Select
                 id="productUnit"
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
@@ -226,7 +236,7 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
                 <option value="Mile">Mile</option>
                 <option value="Litre">Litre</option>
                 <option value="Hour">Hour</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="productDescription" className="block text-sm text-gray-700 mb-1">
@@ -301,6 +311,30 @@ const ProductFormModal = ({ onClose, onSave, productToEdit }) => {
                   value={openingStock}
                   onChange={(e) => setOpeningStock(e.target.value)}
                   placeholder="Quantity on hand at the start"
+                  className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="productReorderLevel" className="block text-sm text-gray-700 mb-1">Reorder Level (qty)</label>
+                <input
+                  id="productReorderLevel"
+                  type="number"
+                  min="0"
+                  value={reorderLevel}
+                  onChange={(e) => setReorderLevel(e.target.value)}
+                  placeholder="Warn when stock falls to this"
+                  className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="productMinOrderQty" className="block text-sm text-gray-700 mb-1">Minimum Order Qty</label>
+                <input
+                  id="productMinOrderQty"
+                  type="number"
+                  min="0"
+                  value={minOrderQty}
+                  onChange={(e) => setMinOrderQty(e.target.value)}
+                  placeholder="Smallest quantity to reorder"
                   className="w-full px-3 py-2 bg-gray-100 border-0 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -679,6 +713,8 @@ export default function ProductManagement() {
         cessRate: Number(productData.cessRate) || 0,
         trackBatches: Boolean(productData.trackBatches),
         openingStock: productData.openingStock === "" || productData.openingStock === undefined ? "" : Number(productData.openingStock),
+        reorderLevel: Number(productData.reorderLevel) || 0,
+        minOrderQty: Number(productData.minOrderQty) || 0,
       };
 
       // Check if price changed to update oldPrice
@@ -714,6 +750,8 @@ export default function ProductManagement() {
         cessRate: Number(productData.cessRate) || 0,
         trackBatches: Boolean(productData.trackBatches),
         openingStock: productData.openingStock === "" || productData.openingStock === undefined ? "" : Number(productData.openingStock),
+        reorderLevel: Number(productData.reorderLevel) || 0,
+        minOrderQty: Number(productData.minOrderQty) || 0,
       });
     }
 
@@ -829,16 +867,11 @@ export default function ProductManagement() {
     <>
       <div className="min-h-screen text-slate-800 font-mazzard">
         <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-          <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Product Management
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                View all your products in one place
-              </p>
-            </div>
-            <div className="flex items-center gap-2 mt-3 sm:mt-0">
+          <TopBar
+            title="Products"
+            subtitle="View all your products in one place"
+            actions={
+              <>
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
@@ -859,8 +892,9 @@ export default function ProductManagement() {
                 <Plus size={16} />
                 Add Product
               </button>
-            </div>
-          </header>
+              </>
+            }
+          />
 
           <main className="mt-6 flex flex-col gap-6">
             <div className="overflow-x-auto bg-white rounded-xl border border-gray-200 shadow-sm">

@@ -19,6 +19,9 @@ import PropTypes from "prop-types";
 import { inrFactor } from "../../utils/gst.js";
 import TransactionHistoryModal from "./TransactionHistoryModal";
 import Pagination from "../../components/Pagination";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 // CHANGE: Updated modal to handle transaction ID
 const PaymentMethodModal = ({ isOpen, onClose, onConfirm, existingTds = 0, currency = "INR", invoiceRate = 1 }) => {
@@ -147,12 +150,12 @@ const PaymentMethodModal = ({ isOpen, onClose, onConfirm, existingTds = 0, curre
         {moneyAccounts.length > 0 && (
           <label className="block mt-4">
             <span className="block text-sm font-medium text-gray-700 mb-1">Deposit to</span>
-            <select value={account} onChange={(e) => setAccount(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md">
+            <Select value={account} onChange={(e) => setAccount(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md">
               <option value="">{method === "Cash" ? "Cash" : "Bank"} (default)</option>
               {moneyAccounts.map((a) => (
                 <option key={a}>{a}</option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
 
@@ -1506,16 +1509,11 @@ const PaymentsPage = () => {
         payment={editingPayment}
       />
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="mb-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Payment Management
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Track payments, manage overdue invoices, and send reminders
-            </p>
-          </div>
-
+        <TopBar
+          title="Payments"
+          subtitle="Track payments, manage overdue invoices, and send reminders"
+          actions={
+            <>
           {/* Filter Button & Dropdown */}
           <div className="relative" ref={filterRef}>
             <button
@@ -1549,7 +1547,7 @@ const PaymentsPage = () => {
                       Report Type
                     </label>
                     <div className="relative">
-                      <select
+                      <Select
                         value={filterReportType}
                         onChange={(e) => setFilterReportType(e.target.value)}
                         className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1558,10 +1556,7 @@ const PaymentsPage = () => {
                         <option>Monthly Report</option>
                         <option>Yearly Report</option>
                         <option>Custom Report</option>
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                        <ChevronDown size={14} />
-                      </div>
+                      </Select>
                     </div>
                   </div>
 
@@ -1571,7 +1566,7 @@ const PaymentsPage = () => {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Month</label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterMonth}
                             onChange={(e) => setFilterMonth(parseInt(e.target.value))}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1581,16 +1576,13 @@ const PaymentsPage = () => {
                                 {new Date(0, i).toLocaleString("default", { month: "long" })}
                               </option>
                             ))}
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Year</label>
                         <div className="relative">
-                          <select
+                          <Select
                             value={filterYear}
                             onChange={(e) => setFilterYear(parseInt(e.target.value))}
                             className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1602,10 +1594,7 @@ const PaymentsPage = () => {
                                 </option>
                               )
                             )}
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <ChevronDown size={14} />
-                          </div>
+                          </Select>
                         </div>
                       </div>
                     </div>
@@ -1615,7 +1604,7 @@ const PaymentsPage = () => {
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Financial Year</label>
                       <div className="relative">
-                        <select
+                        <Select
                           value={filterTimePeriod}
                           onChange={(e) => setFilterTimePeriod(e.target.value)}
                           className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-2 px-3 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-white focus:border-blue-500 text-sm"
@@ -1623,10 +1612,7 @@ const PaymentsPage = () => {
                           <option value="2024">2024-25</option>
                           <option value="2025">2025-26</option>
                           <option value="2023">2023-24</option>
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                          <ChevronDown size={14} />
-                        </div>
+                        </Select>
                       </div>
                     </div>
                   )}
@@ -1636,7 +1622,7 @@ const PaymentsPage = () => {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">From</label>
                         <div className="relative">
-                          <input
+                          <DateInput
                             type="date"
                             max="9999-12-31"
                             value={filterFromDate}
@@ -1648,7 +1634,7 @@ const PaymentsPage = () => {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">To</label>
                         <div className="relative">
-                          <input
+                          <DateInput
                             type="date"
                             max="9999-12-31"
                             value={filterToDate}
@@ -1665,7 +1651,7 @@ const PaymentsPage = () => {
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                       Client
                     </label>
-                    <select
+                    <Select
                       value={filterClientId}
                       onChange={(e) => setFilterClientId(e.target.value)}
                       className="w-full text-sm px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1674,7 +1660,7 @@ const PaymentsPage = () => {
                       {(customers || []).map(c => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -1689,7 +1675,9 @@ const PaymentsPage = () => {
               </div>
             )}
           </div>
-        </header>
+            </>
+          }
+        />
         <main className="mt-6 flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
             {(() => {

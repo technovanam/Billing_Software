@@ -3,6 +3,7 @@
 import React, { useContext } from "react";
 import { Users } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
+import Select from "../components/ui/Select";
 
 const ROLE_LABEL = { accountant: "Accountant", viewer: "View only" };
 
@@ -11,7 +12,7 @@ export default function WorkspaceBar() {
   if (!user || !memberships.length) return null;
   const inMember = user.role !== "owner";
   return (
-    <div className={`mb-4 flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl border text-sm ${inMember ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-200 text-slate-700"}`}>
+    <div className={`mt-6 mb-4 flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl border text-sm ${inMember ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-200 text-slate-700"}`}>
       <Users className="w-4 h-4 shrink-0" />
       <span className="flex-1 min-w-0">
         {inMember ? (
@@ -23,7 +24,7 @@ export default function WorkspaceBar() {
           "You have access to other businesses' books."
         )}
       </span>
-      <select
+      <Select
         aria-label="Switch business"
         value={inMember ? user.businessUid : ""}
         onChange={(e) => switchWorkspace(e.target.value || null)}
@@ -35,7 +36,7 @@ export default function WorkspaceBar() {
             {m.businessName || m.ownerEmail || m.ownerUid} · {ROLE_LABEL[m.role] || m.role}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

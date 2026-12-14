@@ -4,6 +4,7 @@ import { db } from "../../../lib/firebase/config";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import { Plus, Check, X, Edit2, Shield, Trash2, Loader2, Layers, Sparkles } from "lucide-react";
 import { AVAILABLE_FEATURES } from "../../../utils/planFeatures";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function SubscriptionPlans() {
   const { plans, loading } = useSubscriptionPlans();
@@ -103,13 +104,11 @@ export default function SubscriptionPlans() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Subscription Plans</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Configure pricing, resource quotas, limits, and feature entitlements.
-          </p>
-        </div>
+      <TopBar
+        title={<>Subscription Plans</>}
+        subtitle={<>Configure pricing, resource quotas, limits, and feature entitlements.</>}
+        actions={
+          <>
         <button
           onClick={openCreateModal}
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition shadow-sm"
@@ -117,7 +116,9 @@ export default function SubscriptionPlans() {
           <Plus className="w-4 h-4" />
           Create New Plan
         </button>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20">

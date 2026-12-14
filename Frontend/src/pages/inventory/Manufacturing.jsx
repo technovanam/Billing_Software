@@ -2,11 +2,14 @@
 // Manufacturing Journal). Making goods consumes the components and brings the
 // finished item into stock at the components' cost.
 import React, { useMemo, useState } from "react";
-import { Factory, Plus, Save, Trash2, Hammer } from "lucide-react";
+import { Plus, Save, Trash2, Hammer } from "lucide-react";
 import { useProducts, useVouchers, useBooksData, useGodowns } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import { bomRequirement, currentRates, MAIN_GODOWN, stockSummary } from "../../utils/inventory.js";
 import { nextVoucherNumber } from "../../utils/vouchers.js";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -77,17 +80,15 @@ export default function Manufacturing() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6 space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Factory className="w-6 h-6 text-blue-600" /> Manufacturing
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">Define what goes into an item, then record production. Components leave stock; the finished item comes in at their cost.</p>
-        </header>
+        <TopBar
+          title="Manufacturing"
+          subtitle="Define what goes into an item, then record production. Components leave stock; the finished item comes in at their cost."
+        />
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
             <h3 className="text-lg font-semibold text-gray-900 mb-3">Bill of materials</h3>
-            <select className={`${field} w-full`} value={bomFor} onChange={(e) => pickBom(e.target.value)}>
+            <Select className={`${field} w-full`} value={bomFor} onChange={(e) => pickBom(e.target.value)}>
               <option value="">Pick the finished item</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -95,7 +96,7 @@ export default function Manufacturing() {
                   {p.bom?.components?.length ? " · has BOM" : ""}
                 </option>
               ))}
-            </select>
+            </Select>
             {bom && (
               <div className="mt-4 space-y-3">
                 <div className="flex flex-wrap gap-3">
@@ -120,7 +121,7 @@ export default function Manufacturing() {
                     {bom.components.map((c, i) => (
                       <tr key={i}>
                         <td className="py-1 pr-2">
-                          <select className={`${field} w-full`} value={c.productId} onChange={(e) => setComp(i, { productId: e.target.value })}>
+                          <Select className={`${field} w-full`} value={c.productId} onChange={(e) => setComp(i, { productId: e.target.value })}>
                             <option value="">Select</option>
                             {products
                               .filter((p) => p.id !== bomFor)
@@ -129,7 +130,7 @@ export default function Manufacturing() {
                                   {p.name}
                                 </option>
                               ))}
-                          </select>
+                          </Select>
                         </td>
                         <td className="py-1">
                           <input type="number" min="0" className={`${field} w-full text-right`} value={c.quantity} onChange={(e) => setComp(i, { quantity: e.target.value })} />
@@ -160,14 +161,14 @@ export default function Manufacturing() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block col-span-2">
                 <span className="block text-xs text-gray-600 mb-1">Item made</span>
-                <select className={`${field} w-full`} value={run.productId} onChange={(e) => setRun({ ...run, productId: e.target.value })}>
+                <Select className={`${field} w-full`} value={run.productId} onChange={(e) => setRun({ ...run, productId: e.target.value })}>
                   <option value="">{withBom.length ? "Select" : "Add a bill of materials first"}</option>
                   {withBom.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="block text-xs text-gray-600 mb-1">Quantity made</span>
@@ -175,16 +176,16 @@ export default function Manufacturing() {
               </label>
               <label className="block">
                 <span className="block text-xs text-gray-600 mb-1">Date</span>
-                <input type="date" max="9999-12-31" className={`${field} w-full`} value={run.date} onChange={(e) => setRun({ ...run, date: e.target.value })} />
+                <DateInput type="date" max="9999-12-31" className={`${field} w-full`} value={run.date} onChange={(e) => setRun({ ...run, date: e.target.value })} />
               </label>
               {godowns.length > 1 && (
                 <label className="block">
                   <span className="block text-xs text-gray-600 mb-1">Godown</span>
-                  <select className={`${field} w-full`} value={run.godown} onChange={(e) => setRun({ ...run, godown: e.target.value })}>
+                  <Select className={`${field} w-full`} value={run.godown} onChange={(e) => setRun({ ...run, godown: e.target.value })}>
                     {godowns.map((g) => (
                       <option key={g}>{g}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {runProduct?.trackBatches && (
@@ -195,7 +196,7 @@ export default function Manufacturing() {
                   </label>
                   <label className="block">
                     <span className="block text-xs text-gray-600 mb-1">Expiry</span>
-                    <input type="date" max="9999-12-31" className={`${field} w-full`} value={run.expiryDate} onChange={(e) => setRun({ ...run, expiryDate: e.target.value })} />
+                    <DateInput type="date" max="9999-12-31" className={`${field} w-full`} value={run.expiryDate} onChange={(e) => setRun({ ...run, expiryDate: e.target.value })} />
                   </label>
                 </>
               )}

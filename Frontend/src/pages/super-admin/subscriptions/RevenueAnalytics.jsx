@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { usePlatformAnalytics, usePlatformPayments, usePlatformBusinesses } from "../../../hooks/useSuperAdminFirestore";
+import TopBar from "../../../components/ui/TopBar";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PERIOD_MONTHS = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
@@ -80,14 +81,11 @@ export default function RevenueAnalytics() {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Revenue & Billing Analytics</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Subscription ARR tracking, MRR expansion, plan contribution, and transaction health.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Revenue & Billing Analytics</>}
+        subtitle={<>Subscription ARR tracking, MRR expansion, plan contribution, and transaction health.</>}
+        actions={
+          <>
         <div className="flex items-center gap-1.5 p-1 bg-gray-100 rounded-xl border border-gray-200/60 text-xs font-semibold">
           {["1m", "3m", "6m", "1y"].map((p) => (
             <button
@@ -101,7 +99,9 @@ export default function RevenueAnalytics() {
             </button>
           ))}
         </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Revenue KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

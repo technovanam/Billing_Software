@@ -9,6 +9,8 @@ import { calculateInvoiceTotals } from "../../utils/invoiceTotals";
 import { nextInvoiceNumber, draftToInvoiceItems, invoiceTaxSettings } from "../../utils/invoiceFromDraft";
 import { ITEMWISE_DEFAULTS, newInvoiceItem, applyItemChange, applyProduct, withClient, invoiceForSave } from "../../utils/invoiceForm";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
+import { creditLimitStatus } from "../../utils/reports.js";
+import { AlertTriangle } from "lucide-react";
 import AICommandBar from "../../components/ai-command/AICommandBar";
 import useAICommand from "../../components/ai-command/useAICommand";
 
@@ -321,9 +323,24 @@ export default function CreateInvoicePage() {
     toastSuccess(`Added ${newItems.length} item${newItems.length === 1 ? "" : "s"} from the AI draft. Review and save.`);
   };
 
+  // Tally-style credit limit warning for the selected customer.
+  const credit = creditLimitStatus((customers || []).find((c) => c.id === invoiceData.clientId), allInvoices || [], calculations.total);
+  const creditNotice = credit?.exceeded ? (
+    <div role="alert" className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+      <div>
+        <p className="font-semibold">Credit limit exceeded by {money(credit.over)}</p>
+        <p className="text-amber-800">
+          {invoiceData.client?.name || "This customer"} already owes {money(credit.outstanding)} against a limit of {money(credit.limit)}. With this bill the balance becomes {money(credit.after)}.
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <>
       <CreateInvoiceComponent
+        notice={creditNotice}
         invoiceData={invoiceData}
         setInvoiceData={setInvoiceData}
         saveDraft={saveDraft}

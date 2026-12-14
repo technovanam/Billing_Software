@@ -21,6 +21,7 @@ import {
   checkBackup,
   sheetRows,
 } from "../../utils/dataImport.js";
+import Select from "../../components/ui/Select";
 
 const KINDS = { customers: "Customers", suppliers: "Suppliers", products: "Products", accounts: "Ledgers (bank, cash, capital…)" };
 const btn = "flex items-center gap-2 px-4 py-2 text-sm rounded-lg font-medium disabled:opacity-50";
@@ -142,7 +143,7 @@ export default function DataSettings() {
   const template = async (kind) => {
     const { default: writeExcelFile } = await import("write-excel-file/browser");
     const heads = Object.values(IMPORT_COLUMNS[kind]).map((names) => names[0].replace(/\b\w/g, (c) => c.toUpperCase()));
-    await writeExcelFile([heads]).toFile(`kanakku-${kind}-template.xlsx`);
+    await writeExcelFile([heads]).toFile(`bill-ai-${kind}-template.xlsx`);
   };
 
   const collectAll = async () => {
@@ -155,8 +156,8 @@ export default function DataSettings() {
     setBusy("json");
     try {
       const collections = await collectAll();
-      const body = { app: "kanakku-desk", version: 1, exportedAt: new Date().toISOString(), business: toPlain(companyProfile || {}), collections };
-      download(`kanakku-backup-${stamp()}.json`, new Blob([JSON.stringify(body)], { type: "application/json" }));
+      const body = { app: "bill-ai", version: 1, exportedAt: new Date().toISOString(), business: toPlain(companyProfile || {}), collections };
+      download(`bill-ai-backup-${stamp()}.json`, new Blob([JSON.stringify(body)], { type: "application/json" }));
       const n = Object.values(collections).reduce((s, l) => s + l.length, 0);
       success(`Backup downloaded (${n} records). Keep it somewhere safe.`);
     } catch (err) {
@@ -174,7 +175,7 @@ export default function DataSettings() {
         .filter(([name, docs]) => docs.length && name !== "auditTrail")
         .map(([name, docs]) => ({ sheet: name.slice(0, 31), data: sheetRows(docs) }));
       if (!sheets.length) return toastError("There's nothing to export yet.");
-      await writeExcelFile(sheets).toFile(`kanakku-books-${stamp()}.xlsx`);
+      await writeExcelFile(sheets).toFile(`bill-ai-books-${stamp()}.xlsx`);
     } catch (err) {
       toastError(`Export failed: ${err.message}`);
     } finally {
@@ -247,11 +248,11 @@ export default function DataSettings() {
           <h3 className="text-lg font-semibold text-gray-900">Import from Excel / CSV</h3>
           <p className="text-sm text-gray-600 mt-1">One list per file, with a heading row. Download a template to see the columns.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <select value={excelKind} onChange={(e) => setExcelKind(e.target.value)} className="px-3 py-2 text-sm bg-gray-100 rounded-lg" aria-label="What the file contains">
+            <Select value={excelKind} onChange={(e) => setExcelKind(e.target.value)} className="px-3 py-2 text-sm bg-gray-100 rounded-lg" aria-label="What the file contains">
               <option value="customers">Customers</option>
               <option value="suppliers">Suppliers</option>
               <option value="products">Products</option>
-            </select>
+            </Select>
             {fileInput(".xlsx,.csv", onSheet, "Choose Excel or CSV", "sheet", Boolean(busy))}
             <button onClick={() => template(excelKind)} className={`${btn} text-blue-700 bg-blue-50 hover:bg-blue-100`}>
               <FileSpreadsheet className="w-4 h-4" /> Template
@@ -316,7 +317,7 @@ export default function DataSettings() {
       {isOwner && (
         <section>
           <h3 className="text-lg font-semibold text-gray-900">Restore from backup</h3>
-          <p className="text-sm text-gray-600 mt-1">Puts back every record in a Kanakku Desk backup file. Records with the same ID are overwritten; anything added after the backup stays.</p>
+          <p className="text-sm text-gray-600 mt-1">Puts back every record in a Bill AI backup file. Records with the same ID are overwritten; anything added after the backup stays.</p>
           <label className={`${btn} mt-3 w-fit cursor-pointer text-amber-900 bg-amber-100 hover:bg-amber-200 ${busy ? "opacity-50 pointer-events-none" : ""}`}>
             <RotateCcw className="w-4 h-4" /> {busy === "restore" ? "Restoring…" : "Choose backup file"}
             <input

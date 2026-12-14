@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLoginActivity } from "../../../hooks/useSuperAdminFirestore";
 import { Search, Laptop, Loader2 } from "lucide-react";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function LoginActivity() {
   const { loginActivity: activities, loading } = useLoginActivity();
@@ -20,12 +21,10 @@ export default function LoginActivity() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Admin Login Activity</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Historical log of all Super Admin and staff sign-in attempts, geolocations, and 2FA outcomes.
-        </p>
-      </div>
+      <TopBar
+        title={<>Admin Login Activity</>}
+        subtitle={<>Historical log of all Super Admin and staff sign-in attempts, geolocations, and 2FA outcomes.</>}
+      />
 
       <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
         <div className="relative w-full sm:w-80">

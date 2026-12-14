@@ -3,6 +3,8 @@ import { useTickets } from "../../../hooks/useSuperAdminFirestore";
 import { HelpCircle, Search, MessageSquare, Send, AlertTriangle, X, Loader2 } from "lucide-react";
 import { doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { db } from "../../../lib/firebase/config";
+import Select from "../../../components/ui/Select";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function SupportTickets() {
   const { tickets, loading } = useTickets();
@@ -86,12 +88,10 @@ export default function SupportTickets() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Support Tickets</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Manage tenant customer service queries and account requests.
-        </p>
-      </div>
+      <TopBar
+        title={<>Support Tickets</>}
+        subtitle={<>Manage tenant customer service queries and account requests.</>}
+      />
 
       <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -105,7 +105,7 @@ export default function SupportTickets() {
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-sm focus:outline-none w-full sm:w-auto cursor-pointer"
@@ -114,7 +114,7 @@ export default function SupportTickets() {
           <option value="Open">Open</option>
           <option value="In Progress">In Progress</option>
           <option value="Resolved">Resolved</option>
-        </select>
+        </Select>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -290,7 +290,7 @@ export default function SupportTickets() {
                 />
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <select
+                    <Select
                       value={selectedTicket.status || "Open"}
                       onChange={(e) => handleStatusChange(e.target.value)}
                       className="p-2 rounded-lg border border-gray-200 text-xs font-bold bg-white text-gray-700 outline-none cursor-pointer"
@@ -298,7 +298,7 @@ export default function SupportTickets() {
                       <option value="Open">Keep Open</option>
                       <option value="In Progress">Mark In Progress</option>
                       <option value="Resolved">Mark Resolved</option>
-                    </select>
+                    </Select>
                     
                     <div className="flex items-center gap-2 border-l pl-2">
                         <span className="text-xs text-gray-500 font-medium">Assign:</span>

@@ -1,10 +1,11 @@
 // Price lists (price levels): special rates or a flat discount for groups of
 // customers. Assign a list on the customer; invoices pick its rates.
 import React, { useMemo, useState } from "react";
-import { Plus, Save, Trash2, Tags, Search } from "lucide-react";
+import { Plus, Save, Trash2, Search } from "lucide-react";
 import { usePriceLists, useProducts, useCustomers } from "../../hooks/useFirestore";
 import { useToast } from "../../context/ToastContext";
 import { priceFor } from "../../utils/priceLists.js";
+import TopBar from "../../components/ui/TopBar";
 
 const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const field = "px-3 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -59,12 +60,10 @@ export default function PriceLists() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Tags className="w-6 h-6 text-blue-600" /> Price Lists
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">Wholesale, dealer or retail rates. Assign a list to a customer and invoices use its rates automatically.</p>
-        </header>
+        <TopBar
+          title="Price Lists"
+          subtitle="Wholesale, dealer or retail rates. Assign a list to a customer and invoices use its rates automatically."
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 h-fit">

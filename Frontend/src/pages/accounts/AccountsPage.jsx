@@ -2,7 +2,7 @@
 // Loss, Balance Sheet and manual Journal / Contra vouchers. Every figure is
 // derived from saved vouchers by utils/accounting.js.
 import React, { useMemo, useState, useContext } from "react";
-import { Download, Plus, Trash2, Save, CheckCircle2, AlertTriangle, BookOpen, Pencil, Lock, Unlock } from "lucide-react";
+import { Download, Plus, Trash2, Save, CheckCircle2, AlertTriangle, Pencil, Lock, Unlock } from "lucide-react";
 import { useBooksData, useVouchers, useCostCentres, useGodowns, useAccounts, useBooksLock } from "../../hooks/useFirestore";
 import { carryForward, fyEnd, fyStart, fyLabel } from "../../utils/yearEnd.js";
 import { AuthContext } from "../../context/AuthContext";
@@ -13,10 +13,22 @@ import { nextVoucherNumber, financialYearLabel } from "../../utils/vouchers.js";
 import { stockSummary, initialStockValue, godownStock, MAIN_GODOWN, batchStock } from "../../utils/inventory.js";
 import { auditDiff, COLLECTION_LABELS } from "../../utils/audit.js";
 import { receivablesAgeing, payablesAgeing, BUCKETS } from "../../utils/ageing.js";
+import Select from "../../components/ui/Select";
+import { Card, CsvButton, BalanceBadge, PlRow } from "./ReportKit";
+import { money, blankIfZero, downloadCsv } from "./reportFormat.js";
+import { CashFlowView, RatioView, RegisterView, ExceptionsView, BalanceCheckView } from "./MoreReports";
+import { interestOnOverdue } from "../../utils/reports.js";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
-const TABS = ["Day Book", "Outstanding", "Chart of Accounts", "Ledger", "Trial Balance", "Profit & Loss", "Balance Sheet", "Stock Summary", "Batches & Expiry", "Cost Centres", "Budgets", "Bank Reconciliation", "TDS", "Journal Entry", "Year End", "Audit Trail"];
-const money = (v) => Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const blankIfZero = (v) => (Math.abs(Number(v) || 0) < 0.005 ? "" : money(v));
+// Reports grouped the way Tally's Gateway lists them.
+const TAB_GROUPS = [
+  { name: "Books", tabs: ["Day Book", "Ledger", "Chart of Accounts", "Journal Entry", "Audit Trail"] },
+  { name: "Statements", tabs: ["Trial Balance", "Profit & Loss", "Balance Sheet", "Cash Flow", "Ratio Analysis", "Balance Check"] },
+  { name: "Registers", tabs: ["Sales Register", "Purchase Register", "Outstanding", "TDS", "Exceptions"] },
+  { name: "Inventory", tabs: ["Stock Summary", "Batches & Expiry"] },
+  { name: "Planning", tabs: ["Cost Centres", "Budgets", "Bank Reconciliation", "Year End"] },
+];
 const field = "px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 function dayBefore(iso) {
@@ -27,45 +39,6 @@ function dayBefore(iso) {
 function fyOf(dateKey) {
   const [y, m] = dateKey.split("-").map(Number);
   return m >= 4 ? y : y - 1;
-}
-
-function downloadCsv(name, rows) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function Card({ title, actions, children }) {
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-200">
-        <h2 className="text-base font-bold text-gray-900">{title}</h2>
-        <div className="flex items-center gap-2">{actions}</div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function CsvButton({ onClick }) {
-  return (
-    <button onClick={onClick} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
-      <Download className="w-3.5 h-3.5" /> Export CSV
-    </button>
-  );
-}
-
-function BalanceBadge({ ok, label }) {
-  return (
-    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${ok ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
-      {ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-      {label}
-    </span>
-  );
 }
 
 /* ─── Statement tables ─────────────────────────────────────────────────── */
@@ -149,7 +122,7 @@ function LedgerView({ entries, period }) {
       title="Ledger"
       actions={
         <>
-          <select className={field} value={current} onChange={(e) => setLedger(e.target.value)}>
+          <Select className={field} value={current} onChange={(e) => setLedger(e.target.value)}>
             {Object.keys(GROUPS)
               .filter((g) => names.some((x) => x.group === g))
               .map((g) => (
@@ -163,7 +136,7 @@ function LedgerView({ entries, period }) {
                     ))}
                 </optgroup>
               ))}
-          </select>
+          </Select>
           {st && (
             <CsvButton
               onClick={() =>
@@ -284,15 +257,6 @@ function TrialBalanceView({ entries, period }) {
         </table>
       </div>
     </Card>
-  );
-}
-
-function PlRow({ label, value, bold, indent }) {
-  return (
-    <div className={`flex justify-between py-1.5 ${bold ? "font-bold text-gray-900" : "text-gray-700"} ${indent ? "pl-4 text-sm" : ""}`}>
-      <span>{label}</span>
-      <span className="tabular-nums">{money(value)}</span>
-    </div>
   );
 }
 
@@ -442,13 +406,13 @@ function YearEndView({ entries, years, stockData, products }) {
         title={`Year end · FY ${fyLabel(fy)}`}
         actions={
           <>
-            <select className={field} value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
+            <Select className={field} value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
               {years.map((y) => (
                 <option key={y} value={y}>
                   FY {fyLabel(y)}
                 </option>
               ))}
-            </select>
+            </Select>
             {closed ? (
               <button onClick={reopen} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 rounded-lg hover:bg-amber-200">
                 <Unlock className="w-3.5 h-3.5" /> Reopen year
@@ -570,13 +534,13 @@ function BatchView({ stockData }) {
       title={`Batch-wise stock as on ${asOn}`}
       actions={
         <>
-          <input type="date" max="9999-12-31" className={field} value={asOn} onChange={(e) => setAsOn(e.target.value)} aria-label="As on date" />
-          <select className={field} value={only} onChange={(e) => setOnly(e.target.value)} aria-label="Filter by status">
+          <DateInput type="date" max="9999-12-31" className={field} value={asOn} onChange={(e) => setAsOn(e.target.value)} aria-label="As on date" />
+          <Select className={field} value={only} onChange={(e) => setOnly(e.target.value)} aria-label="Filter by status">
             <option value="">All batches</option>
             <option>Expired</option>
             <option>Expiring soon</option>
             <option>OK</option>
-          </select>
+          </Select>
           <CsvButton onClick={() => downloadCsv("batches.csv", [["Item", "Batch", "Expiry", "Days left", "Quantity", "Status"], ...shown.map((r) => [r.name, r.batch, r.expiry, r.daysLeft ?? "", r.qty, r.status])])} />
         </>
       }
@@ -698,12 +662,12 @@ function StockView({ stockData, period, products }) {
         actions={
           <>
           {godowns.length > 1 && (
-            <select className={field} value={godownFilter} onChange={(e) => setGodownFilter(e.target.value)}>
+            <Select className={field} value={godownFilter} onChange={(e) => setGodownFilter(e.target.value)}>
               <option value="">All godowns</option>
               {godowns.map((g) => (
                 <option key={g}>{g}</option>
               ))}
-            </select>
+            </Select>
           )}
           <CsvButton
             onClick={() =>
@@ -813,14 +777,14 @@ function StockView({ stockData, period, products }) {
             <p className="w-full text-sm font-semibold text-gray-900">Transfer stock</p>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">Product</span>
-              <select className={field} value={transfer.productId} onChange={(e) => setTransfer((t) => ({ ...t, productId: e.target.value }))}>
+              <Select className={field} value={transfer.productId} onChange={(e) => setTransfer((t) => ({ ...t, productId: e.target.value }))}>
                 <option value="">Select product</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">Quantity</span>
@@ -828,26 +792,26 @@ function StockView({ stockData, period, products }) {
             </label>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">From</span>
-              <select className={field} value={transfer.from} onChange={(e) => setTransfer((t) => ({ ...t, from: e.target.value }))}>
+              <Select className={field} value={transfer.from} onChange={(e) => setTransfer((t) => ({ ...t, from: e.target.value }))}>
                 {godowns.map((g) => (
                   <option key={g}>{g}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">To</span>
-              <select className={field} value={transfer.to} onChange={(e) => setTransfer((t) => ({ ...t, to: e.target.value }))}>
+              <Select className={field} value={transfer.to} onChange={(e) => setTransfer((t) => ({ ...t, to: e.target.value }))}>
                 <option value="">Select</option>
                 {godowns
                   .filter((g) => g !== transfer.from)
                   .map((g) => (
                     <option key={g}>{g}</option>
                   ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">Date</span>
-              <input type="date" className={field} value={transfer.date} onChange={(e) => setTransfer((t) => ({ ...t, date: e.target.value }))} />
+              <DateInput type="date" className={field} value={transfer.date} onChange={(e) => setTransfer((t) => ({ ...t, date: e.target.value }))} />
             </label>
             <button onClick={saveTransfer} className="flex items-center gap-2 px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700">
               <Save className="w-4 h-4" /> Transfer
@@ -860,14 +824,14 @@ function StockView({ stockData, period, products }) {
         <div className="p-4 flex flex-wrap items-end gap-3">
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Product</span>
-            <select className={field} value={adj.productId} onChange={(e) => setAdj((a) => ({ ...a, productId: e.target.value }))}>
+            <Select className={field} value={adj.productId} onChange={(e) => setAdj((a) => ({ ...a, productId: e.target.value }))}>
               <option value="">Select product</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Quantity (+ add / − remove)</span>
@@ -876,24 +840,24 @@ function StockView({ stockData, period, products }) {
           {godowns.length > 1 && (
             <label className="block">
               <span className="block text-xs text-gray-600 mb-1">Godown</span>
-              <select className={field} value={adj.godown} onChange={(e) => setAdj((a) => ({ ...a, godown: e.target.value }))}>
+              <Select className={field} value={adj.godown} onChange={(e) => setAdj((a) => ({ ...a, godown: e.target.value }))}>
                 {godowns.map((g) => (
                   <option key={g}>{g}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Reason</span>
-            <select className={field} value={adj.reason} onChange={(e) => setAdj((a) => ({ ...a, reason: e.target.value }))}>
+            <Select className={field} value={adj.reason} onChange={(e) => setAdj((a) => ({ ...a, reason: e.target.value }))}>
               {["Damaged", "Expired", "Lost / theft", "Physical count", "Free sample", "Consumed internally", "Found extra"].map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Date</span>
-            <input type="date" className={field} value={adj.date} onChange={(e) => setAdj((a) => ({ ...a, date: e.target.value }))} />
+            <DateInput type="date" className={field} value={adj.date} onChange={(e) => setAdj((a) => ({ ...a, date: e.target.value }))} />
           </label>
           <button onClick={saveAdj} className="flex items-center gap-2 px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700">
             <Save className="w-4 h-4" /> Save adjustment
@@ -1149,11 +1113,11 @@ function BankRecoView({ entries, period }) {
         title="Enter the date each entry appears on your bank statement"
         actions={
           bankLedgers.length > 1 ? (
-            <select className={field} value={current} onChange={(e) => setLedger(e.target.value)}>
+            <Select className={field} value={current} onChange={(e) => setLedger(e.target.value)}>
               {bankLedgers.map((b) => (
                 <option key={b}>{b}</option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="text-xs text-gray-500">{current}</span>
           )
@@ -1183,7 +1147,7 @@ function BankRecoView({ entries, period }) {
                   <td className="px-4 py-2 text-right">{blankIfZero(row.dr)}</td>
                   <td className="px-4 py-2 text-right">{blankIfZero(row.cr)}</td>
                   <td className="px-4 py-2">
-                    <input type="date" className={`${field} py-1`} value={row.bankDate} onChange={(e) => setBankDate(row.entryId, e.target.value)} />
+                    <DateInput type="date" className={`${field} py-1`} value={row.bankDate} onChange={(e) => setBankDate(row.entryId, e.target.value)} />
                   </td>
                 </tr>
               ))}
@@ -1302,11 +1266,11 @@ function ChartOfAccountsView({ entries }) {
           </label>
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Under group</span>
-            <select className={`${field} w-full`} value={form.group} onChange={setF("group")}>
+            <Select className={`${field} w-full`} value={form.group} onChange={setF("group")}>
               {Object.keys(GROUPS).map((g) => (
                 <option key={g}>{g}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Opening balance (₹)</span>
@@ -1314,10 +1278,10 @@ function ChartOfAccountsView({ entries }) {
           </label>
           <label className="block">
             <span className="block text-xs text-gray-600 mb-1">Dr / Cr</span>
-            <select className={`${field} w-full`} value={form.openingSide} onChange={setF("openingSide")}>
+            <Select className={`${field} w-full`} value={form.openingSide} onChange={setF("openingSide")}>
               <option value="Dr">Dr (asset / receivable)</option>
               <option value="Cr">Cr (liability / capital)</option>
-            </select>
+            </Select>
           </label>
           {form.group === "Bank Accounts" && (
             <>
@@ -1424,10 +1388,14 @@ const ledgerBalancesFrom = (entries) => {
 function OutstandingView({ data, asOn }) {
   const [side, setSide] = useState("Receivables");
   const [open, setOpen] = useState(null);
-  const result = useMemo(
+  const [rate, setRate] = useState("");
+  const ageing = useMemo(
     () => (side === "Receivables" ? receivablesAgeing(data.invoices || [], asOn) : payablesAgeing(data.purchases || [], data.debitNotes || [], asOn)),
     [side, data.invoices, data.purchases, data.debitNotes, asOn]
   );
+  // Interest on overdue bills at the rate entered (Tally: interest calculation).
+  const withInterest = Number(rate) > 0;
+  const result = useMemo(() => (withInterest ? { ...ageing, ...interestOnOverdue(ageing, Number(rate)) } : ageing), [ageing, rate, withInterest]);
   const tone = (k) => (k === "90+" ? "text-red-700" : k === "61-90" ? "text-orange-600" : k === "Not due" ? "text-gray-500" : "text-gray-800");
   return (
     <Card
@@ -1441,11 +1409,16 @@ function OutstandingView({ data, asOn }) {
               </button>
             ))}
           </div>
+          <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
+            Interest
+            <input type="number" min="0" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0" aria-label="Interest rate per annum" className="w-16 rounded-lg border border-gray-300 px-2 py-1 text-right text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            % p.a.
+          </label>
           <CsvButton
             onClick={() =>
               downloadCsv(`${side.toLowerCase()}-ageing.csv`, [
-                ["Party", "Bill", "Bill date", "Due date", "Overdue days", "Amount", "Balance", "Bucket"],
-                ...result.rows.flatMap((r) => r.bills.map((b) => [r.party, b.number, b.date, b.dueDate, b.overdueDays, b.amount, b.balance, b.bucket])),
+                ["Party", "Bill", "Bill date", "Due date", "Overdue days", "Amount", "Balance", "Bucket", ...(withInterest ? [`Interest @${rate}%`] : [])],
+                ...result.rows.flatMap((r) => r.bills.map((b) => [r.party, b.number, b.date, b.dueDate, b.overdueDays, b.amount, b.balance, b.bucket, ...(withInterest ? [b.interest] : [])])),
               ])
             }
           />
@@ -1463,6 +1436,7 @@ function OutstandingView({ data, asOn }) {
                 </th>
               ))}
               <th className="px-4 py-2.5 text-right">Total</th>
+              {withInterest && <th className="px-4 py-2.5 text-right">Interest</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -1478,6 +1452,7 @@ function OutstandingView({ data, asOn }) {
                     </td>
                   ))}
                   <td className="px-4 py-2.5 text-right font-semibold">{money(r.total)}</td>
+                  {withInterest && <td className="px-4 py-2.5 text-right text-amber-700">{blankIfZero(r.interest)}</td>}
                 </tr>
                 {open === r.party &&
                   r.bills.map((b) => (
@@ -1492,13 +1467,14 @@ function OutstandingView({ data, asOn }) {
                         </td>
                       ))}
                       <td className="px-4 py-1.5 text-right text-gray-500">of {money(b.amount)}</td>
+                      {withInterest && <td className="px-4 py-1.5 text-right text-amber-700">{b.interest ? `${money(b.interest)} · ${b.interestDays}d` : ""}</td>}
                     </tr>
                   ))}
               </React.Fragment>
             ))}
             {!result.rows.length && (
               <tr>
-                <td colSpan={BUCKETS.length + 2} className="px-4 py-12 text-center text-gray-500">
+                <td colSpan={BUCKETS.length + (withInterest ? 3 : 2)} className="px-4 py-12 text-center text-gray-500">
                   Nothing outstanding.
                 </td>
               </tr>
@@ -1512,6 +1488,7 @@ function OutstandingView({ data, asOn }) {
                   </td>
                 ))}
                 <td className="px-4 py-2.5 text-right">{money(result.totals.total)}</td>
+                {withInterest && <td className="px-4 py-2.5 text-right text-amber-700">{money(result.total)}</td>}
               </tr>
             )}
           </tbody>
@@ -1552,20 +1529,20 @@ function AuditView({ period }) {
       actions={
         <>
           <input className={`${field} w-44`} placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
+          <Select className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">All records</option>
             {kinds.map((k) => (
               <option key={k} value={k}>
                 {COLLECTION_LABELS[k] || k}
               </option>
             ))}
-          </select>
-          <select className={field} value={action} onChange={(e) => setAction(e.target.value)}>
+          </Select>
+          <Select className={field} value={action} onChange={(e) => setAction(e.target.value)}>
             <option value="">All actions</option>
             <option value="create">Created</option>
             <option value="update">Edited</option>
             <option value="delete">Deleted</option>
-          </select>
+          </Select>
           <CsvButton
             onClick={() =>
               downloadCsv("audit-trail.csv", [
@@ -1702,15 +1679,15 @@ function JournalView({ entries }) {
             {type === "Receipt" && "Money received other than against an invoice — e.g. advances, other income."}
           </p>
           <div className="flex flex-wrap gap-3">
-            <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateInput type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
             <input className={`${field} flex-1 min-w-[240px]`} placeholder="Narration" value={narration} onChange={(e) => setNarration(e.target.value)} />
             {costCentreNames.length > 0 && (
-              <select className={field} value={costCentre} onChange={(e) => setCostCentre(e.target.value)}>
+              <Select className={field} value={costCentre} onChange={(e) => setCostCentre(e.target.value)}>
                 <option value="">No cost centre</option>
                 {costCentreNames.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
           <datalist id="ledger-names">
@@ -1740,11 +1717,11 @@ function JournalView({ entries }) {
                       <input list="ledger-names" className={`${field} w-full`} value={l.ledger} onChange={(e) => setLine(l.id, { ledger: e.target.value })} placeholder="Ledger name" />
                     </td>
                     <td className="p-1.5">
-                      <select className={`${field} w-full`} value={l.group} onChange={(e) => setLine(l.id, { group: e.target.value })}>
+                      <Select className={`${field} w-full`} value={l.group} onChange={(e) => setLine(l.id, { group: e.target.value })}>
                         {Object.keys(GROUPS).map((g) => (
                           <option key={g}>{g}</option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="p-1.5">
                       <input type="number" min="0" className={`${field} w-full text-right`} value={l.dr} onChange={(e) => setLine(l.id, { dr: e.target.value, cr: e.target.value ? "" : l.cr })} />
@@ -1821,6 +1798,7 @@ export default function AccountsPage() {
   const data = useBooksData();
   const { companyProfile } = useCompanyProfile();
   const [tab, setTab] = useState("Day Book");
+  const group = TAB_GROUPS.find((g) => g.tabs.includes(tab)) || TAB_GROUPS[0];
   const currentFy = fyOf(new Date().toISOString().slice(0, 10));
   const [fy, setFy] = useState(String(currentFy));
   const [custom, setCustom] = useState({ from: "", to: "" });
@@ -1828,7 +1806,7 @@ export default function AccountsPage() {
   const entries = useMemo(
     () => buildEntries(data),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.invoices, data.payments, data.expenses, data.creditNotes, data.purchases, data.debitNotes, data.journals, data.customers, data.suppliers, data.payrollRuns, data.accounts]
+    [data.invoices, data.payments, data.expenses, data.creditNotes, data.purchases, data.debitNotes, data.journals, data.customers, data.suppliers, data.payrollRuns, data.accounts, data.advances]
   );
 
   const years = useMemo(() => {
@@ -1838,6 +1816,9 @@ export default function AccountsPage() {
   }, [entries, currentFy]);
 
   const period = fy === "custom" ? { from: custom.from || undefined, to: custom.to || undefined } : { from: `${fy}-04-01`, to: `${Number(fy) + 1}-03-31` };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const asOn = period.to && period.to < today ? period.to : today;
 
   const stockData = { products: data.products, invoices: data.invoices, creditNotes: data.creditNotes, purchases: data.purchases, debitNotes: data.debitNotes, stockJournals: data.stockJournals };
   const stock = useMemo(
@@ -1858,44 +1839,53 @@ export default function AccountsPage() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <BookOpen className="w-6 h-6 text-blue-600" /> Books & Statements
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              {companyProfile?.companyName || "Your business"} · double-entry books built from every invoice, note, purchase, receipt and expense.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select className={field} value={fy} onChange={(e) => setFy(e.target.value)}>
+        <TopBar
+          title="Books & Statements"
+          subtitle={`${companyProfile?.companyName || "Your business"} · double-entry books built from every invoice, note, purchase, receipt and expense.`}
+          actions={
+            <>
+            <Select className={field} value={fy} onChange={(e) => setFy(e.target.value)}>
               {years.map((y) => (
                 <option key={y} value={String(y)}>
                   FY {financialYearLabel(new Date(y, 3, 1))}
                 </option>
               ))}
               <option value="custom">Custom period</option>
-            </select>
+            </Select>
             {fy === "custom" && (
               <>
-                <input type="date" className={field} value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
-                <input type="date" className={field} value={custom.to} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
+                <DateInput type="date" className={field} value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
+                <DateInput type="date" className={field} value={custom.to} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
               </>
             )}
-          </div>
-        </header>
+            </>
+          }
+        />
 
-        <div className="w-fit max-w-full overflow-x-auto pb-1 scrollbar-hide mb-6">
-          <div className="flex p-1 bg-white border border-slate-300 rounded-xl whitespace-nowrap shadow-xs">
-            {TABS.map((t) => (
+        <div className="mb-6 space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {TAB_GROUPS.map((g) => (
               <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all ${tab === t ? "bg-blue-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium"}`}
+                key={g.name}
+                onClick={() => setTab(g.tabs.includes(tab) ? tab : g.tabs[0])}
+                className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide transition-colors ${group.name === g.name ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"}`}
               >
-                {t}
+                {g.name}
               </button>
             ))}
+          </div>
+          <div className="w-fit max-w-full overflow-x-auto pb-1 scrollbar-hide">
+            <div className="flex p-1 bg-white border border-slate-300 rounded-xl whitespace-nowrap shadow-xs">
+              {group.tabs.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all ${tab === t ? "bg-blue-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium"}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1905,7 +1895,13 @@ export default function AccountsPage() {
           <>
             {tab === "Day Book" && <DayBookView entries={entries} period={period} />}
             {tab === "Chart of Accounts" && <ChartOfAccountsView entries={entries} />}
-            {tab === "Outstanding" && <OutstandingView data={data} asOn={period.to && period.to < new Date().toISOString().slice(0, 10) ? period.to : new Date().toISOString().slice(0, 10)} />}
+            {tab === "Outstanding" && <OutstandingView data={data} asOn={asOn} />}
+            {tab === "Cash Flow" && <CashFlowView entries={entries} period={period} />}
+            {tab === "Ratio Analysis" && <RatioView entries={entries} period={period} stock={stock} />}
+            {tab === "Balance Check" && <BalanceCheckView entries={entries} period={period} stockAll={stockAll} />}
+            {tab === "Sales Register" && <RegisterView key="sales" entries={entries} period={period} kind="Sales" />}
+            {tab === "Purchase Register" && <RegisterView key="purchase" entries={entries} period={period} kind="Purchase" />}
+            {tab === "Exceptions" && <ExceptionsView entries={entries} data={data} stock={stock} asOn={asOn} />}
             {tab === "Ledger" && <LedgerView entries={entries} period={period} />}
             {tab === "Trial Balance" && <TrialBalanceView entries={entries} period={period} />}
             {tab === "Profit & Loss" && <ProfitLossView entries={entries} period={period} stock={stock} />}

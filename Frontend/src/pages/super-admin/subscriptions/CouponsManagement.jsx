@@ -3,6 +3,8 @@ import { Plus, Tag, X } from "lucide-react";
 import { usePlatformCoupons } from "../../../hooks/useSuperAdminFirestore";
 import { db } from "../../../lib/firebase/config";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import DateInput from "../../../components/ui/DateInput";
+import TopBar from "../../../components/ui/TopBar";
 
 export default function CouponsManagement() {
   const { coupons } = usePlatformCoupons();
@@ -39,14 +41,11 @@ export default function CouponsManagement() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Coupons & Promo Codes</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Create discount vouchers, promo campaigns, and usage redemption caps.
-          </p>
-        </div>
-
+      <TopBar
+        title={<>Coupons & Promo Codes</>}
+        subtitle={<>Create discount vouchers, promo campaigns, and usage redemption caps.</>}
+        actions={
+          <>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
@@ -55,7 +54,9 @@ export default function CouponsManagement() {
           <Plus className="w-4 h-4" />
           <span>Create Coupon</span>
         </button>
-      </div>
+          </>
+        }
+      />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <table className="w-full text-left text-xs text-gray-700">
@@ -141,7 +142,7 @@ export default function CouponsManagement() {
 
               <div>
                 <label className="block text-gray-600 font-medium mb-1">Expiration Date</label>
-                <input
+                <DateInput
                   type="date"
                   value={expiry}
                   onChange={(e) => setExpiry(e.target.value)}

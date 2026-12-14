@@ -28,7 +28,36 @@ service cloud.firestore {
       return isOwner(userId) || isMember(userId);
     }
     function canWrite(userId) {
-      return isOwner(userId) || (isMember(userId) && get(teamPath(userId)).data.role == 'accountant');
+      return (isOwner(userId) || (isMember(userId) && get(teamPath(userId)).data.role == 'accountant'))
+        && hasAccess(userId);
+    }
+    // Free trial + autopay (Backend/billing/subscription.js). Accounts made
+    // before billingModel existed keep working. Trial accounts may write while
+    // the 3-day trial runs with autopay set up (plus a day for Razorpay to take
+    // the first charge), or while the subscription is paid. A failed renewal
+    // (past_due, Razorpay retrying) keeps working for GRACE_DAYS = 7 after the
+    // paid period ends.
+    function hasAccess(userId) {
+      let p = get(/databases/$(database)/documents/users/$(userId)).data;
+      let billing = p.get('billing', {}).get('status', '');
+      let trialEnd = p.get('createdAt', request.time) + duration.value(3, 'd');
+      return p.get('billingModel', '') != 'trial'
+        || (p.get('status', '') != 'Suspended' && (
+          billing == 'active'
+          || (billing == 'trialing' && request.time < trialEnd + duration.value(1, 'd'))
+          || (billing == 'cancelled' && request.time < trialEnd)
+          || (billing == 'past_due'
+              && request.time.toMillis() < p.get('billing', {}).get('currentPeriodEnd', 0) + 7 * 86400000)
+        ));
+    }
+    // Plan feature switch (Super Admin -> Subscription Plans). Accounts without
+    // a running plan are not limited (same as Frontend/src/utils/planLimits.js).
+    function planAllows(userId, feature) {
+      let b = get(/databases/$(database)/documents/users/$(userId)).data.get('billing', {});
+      let features = b.get('planId', '') == '' || !(b.get('status', '') in ['active', 'trialing', 'past_due'])
+        ? null
+        : get(/databases/$(database)/documents/subscriptionPlans/$(b.planId)).data.get('features', {});
+      return features == null || (features is list ? feature in features : features.get(feature, false) == true);
     }
     function isValidString(s, maxLen) {
       return s is string && s.size() <= maxLen;
@@ -100,8 +129,11 @@ service cloud.firestore {
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
           'companyName', 'ownerName', 'phone', 'gstin', 'address',
-          'city', 'state', 'pincode', 'logoURL', 'createdAt'
+          'city', 'state', 'pincode', 'logoURL', 'createdAt', 'billingModel'
         ])
+        // The trial is counted from createdAt, so it must be the server's time.
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.billingModel == 'trial'
         && isValidString(request.resource.data.get('companyName', ''), 200)
         && isValidString(request.resource.data.get('ownerName', ''), 200)
         && isValidString(request.resource.data.get('phone', ''), 20)
@@ -113,7 +145,7 @@ service cloud.firestore {
         && isValidString(request.resource.data.get('logoURL', ''), 1000);
       
       allow update: if 
-        (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'planName', 'subscriptionExpiry', 'totalSales', 'usersCount', 'branchesCount'])) 
+        (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'planName', 'subscriptionExpiry', 'totalSales', 'usersCount', 'branchesCount', 'billingModel', 'billing', 'createdAt', 'lifecycleAuto'])) 
         || hasPermission('Edit Business') 
         || hasPermission('Suspend Business') 
         || hasPermission('Activate Business') 
@@ -169,7 +201,8 @@ service cloud.firestore {
       }
       match /priceLists/{docId} {
         allow read: if canRead(userId) || isAdmin();
-        allow write: if canWrite(userId);
+        allow create, update: if canWrite(userId) && planAllows(userId, 'inventory');
+        allow delete: if canWrite(userId);
       }
       match /cheques/{docId} {
         allow read: if canRead(userId) || isAdmin();

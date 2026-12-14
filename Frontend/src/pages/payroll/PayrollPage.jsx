@@ -7,6 +7,9 @@ import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { useToast } from "../../context/ToastContext";
 import { computePayrollRun, payrollJournalLines, daysInMonth } from "../../utils/payroll.js";
 import { sellerAddressLines } from "../../utils/gst.js";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const TABS = [
   ["Employees", Users],
@@ -136,11 +139,11 @@ export default function PayrollPage() {
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Payroll</h1>
-            <p className="text-sm text-gray-600 mt-1">Monthly salaries with PF, ESI, professional tax and TDS — posted to your books automatically.</p>
-          </div>
+        <TopBar
+          title="Payroll"
+          subtitle="Monthly salaries with PF, ESI, professional tax and TDS — posted to your books automatically."
+          actions={
+            <>
           {tab === "Employees" && (
             <button
               onClick={() => {
@@ -152,7 +155,9 @@ export default function PayrollPage() {
               <Plus className="w-4 h-4" /> Add Employee
             </button>
           )}
-        </header>
+            </>
+          }
+        />
 
         <div className="w-fit overflow-x-auto pb-1 scrollbar-hide mb-6">
           <div className="flex p-1 bg-white border border-slate-300 rounded-xl whitespace-nowrap shadow-xs">
@@ -230,17 +235,17 @@ export default function PayrollPage() {
             <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 flex flex-wrap items-end gap-4">
               <label className="block">
                 <span className="block text-xs text-gray-600 mb-1">Month</span>
-                <input type="month" className={`${field} bg-white border border-gray-300`} value={ym} onChange={(e) => e.target.value && setYm(e.target.value)} />
+                <DateInput type="month" className={`${field} bg-white border border-gray-300`} value={ym} onChange={(e) => e.target.value && setYm(e.target.value)} />
               </label>
               {costCentres.length > 0 && (
                 <label className="block">
                   <span className="block text-xs text-gray-600 mb-1">Cost centre</span>
-                  <select className={`${field} bg-white border border-gray-300`} value={costCentre} onChange={(e) => setCostCentre(e.target.value)}>
+                  <Select className={`${field} bg-white border border-gray-300`} value={costCentre} onChange={(e) => setCostCentre(e.target.value)}>
                     <option value="">None</option>
                     {costCentres.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <div className="flex-1" />

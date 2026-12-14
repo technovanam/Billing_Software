@@ -3,9 +3,12 @@ import { GST_RATES, STATES } from "../../utils/gst.js";
 import { withPlaceOfSupply } from "../../utils/invoiceForm.js";
 import { useCompanyProfile } from "../../context/CompanyProfileContext";
 import { createPortal } from "react-dom";
-import { Plus, Trash2, Eye, Save, ArrowLeft, FileText, Settings } from "lucide-react";
+import { Plus, Trash2, Eye, Save, FileText, Settings } from "lucide-react";
 import PropTypes from "prop-types";
 import { focusNextFormField } from "../../utils/keyboardNavigation";
+import Select from "../../components/ui/Select";
+import DateInput from "../../components/ui/DateInput";
+import TopBar from "../../components/ui/TopBar";
 
 const ChallanPreferencesModal = ({
   isOpen,
@@ -538,28 +541,12 @@ export default function CreateDeliveryChallanComponent({
   return (
     <div className="min-h-screen text-slate-800 font-mazzard">
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-6">
-        {/* Header matching Create Invoice exactly */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="mr-4 p-2 text-gray-600 hover:bg-gray-200/60 rounded-lg transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {isEditMode ? "Edit Delivery Challan" : "Create Delivery Challan"}
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                {isEditMode
-                  ? "Update details for an existing delivery challan"
-                  : "Create a new delivery challan for your customer"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3 text-sm font-medium">
+        <TopBar
+          title={isEditMode ? "Edit Delivery Challan" : "Create Delivery Challan"}
+          subtitle={isEditMode ? "Update details for an existing delivery challan" : "Create a new delivery challan for your customer"}
+          onBack={onCancel}
+          actions={
+            <>
             <button
               type="button"
               onClick={onCancel}
@@ -591,17 +578,18 @@ export default function CreateDeliveryChallanComponent({
               <FileText className="w-4 h-4 mr-2" />
               {isEditMode ? "Update Delivery Challan" : "Save Delivery Challan"}
             </button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Left Section */}
-        <div className="lg:col-span-2 space-y-6">
+      <div className="space-y-6">
+        {/* Challan details and items, full width */}
+        <div className="space-y-6">
           {/* Customer & Challan Header Card */}
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
             <h2 className="text-lg font-bold text-gray-900 border-b pb-3">Delivery Challan Information</h2>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               <ClientAutocomplete
                 clients={clients}
                 selectedClient={challanData.client}
@@ -649,7 +637,7 @@ export default function CreateDeliveryChallanComponent({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Delivery Challan Date<span className="text-red-500">*</span>
                 </label>
-                <input
+                <DateInput
                   type="date"
                   max="9999-12-31"
                   value={challanData.challanDate || ""}
@@ -662,7 +650,7 @@ export default function CreateDeliveryChallanComponent({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Challan Type
                 </label>
-                <select
+                <Select
                   value={challanData.challanType || "Others"}
                   onChange={(e) => setChallanData((prev) => ({ ...prev, challanType: e.target.value }))}
                   className="w-full px-3 py-2 text-sm bg-gray-100 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
@@ -671,7 +659,7 @@ export default function CreateDeliveryChallanComponent({
                   <option value="Job Work">Job Work</option>
                   <option value="Supply for Exhibition">Supply for Exhibition</option>
                   <option value="Others">Others</option>
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -771,7 +759,7 @@ export default function CreateDeliveryChallanComponent({
                         />
                       </td>
                       <td className="py-2 px-3">
-                        <select
+                        <Select
                           value={String(item.gstRate ?? 0)}
                           onChange={(e) => updateItem(item.id, "gstRate", Number(e.target.value))}
                           className="w-full px-2 py-1.5 text-sm bg-gray-100 border-0 rounded text-center focus:bg-white focus:ring-1 focus:ring-blue-500"
@@ -781,7 +769,7 @@ export default function CreateDeliveryChallanComponent({
                               {r}%
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </td>
                       <td className="py-2 px-3 text-right font-medium text-gray-900">
                         ₹{Number(item.amount || 0).toFixed(2)}
@@ -822,10 +810,10 @@ export default function CreateDeliveryChallanComponent({
           </div>
         </div>
 
-        {/* Right Sidebar Section */}
-        <div className="space-y-6">
+        {/* Bottom: declaration on the left, amount summary on the right */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Tax & Total Summary Card */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-3 lg:order-2">
             <h3 className="text-md font-bold text-gray-900 border-b pb-2">Amount Summary</h3>
 
             <div className="flex justify-between text-sm py-1">
@@ -835,7 +823,7 @@ export default function CreateDeliveryChallanComponent({
 
             <label className="block text-sm">
               <span className="block text-gray-600 mb-1">Place of supply</span>
-              <select
+              <Select
                 value={challanData.placeOfSupply?.code || ""}
                 onChange={(e) => setChallanData((prev) => withPlaceOfSupply(prev, e.target.value, companyProfile))}
                 className="w-full px-2 py-1.5 text-sm bg-gray-100 border-0 rounded focus:ring-1 focus:ring-blue-500"
@@ -846,7 +834,7 @@ export default function CreateDeliveryChallanComponent({
                     {st.code} – {st.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {(calculations.taxBreakup || []).map((b) =>
               challanData.isInterState ? (
