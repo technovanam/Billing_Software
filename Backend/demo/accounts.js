@@ -87,8 +87,12 @@ function ensureDemoOnce(admin) {
 
 /** A one-time sign-in token for the demo account. */
 async function demoSignInToken(admin) {
-  const uid = await ensureDemoOnce(admin);
-  return admin.auth().createCustomToken(uid, { demo: true });
+  const tag = (stage) => (err) => {
+    err.demoStage = stage;
+    throw err;
+  };
+  const uid = await ensureDemoOnce(admin).catch(tag('account'));
+  return admin.auth().createCustomToken(uid, { demo: true }).catch(tag('token'));
 }
 
 module.exports = { createBusinessAccount, ensureDemoAccount, demoSignInToken, DEMO_EMAIL };

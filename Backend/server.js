@@ -682,7 +682,10 @@ app.post('/api/public/demo-login', rateLimiter, async (req, res) => {
         res.json({ token: await demoAccounts.demoSignInToken(admin) });
     } catch (error) {
         console.error('Demo login error:', error);
-        res.status(500).json({ error: 'The demo is not available right now. Please try again shortly.' });
+        // Only the stage and the SDK error code (e.g. auth/insufficient-permission):
+        // enough to diagnose, never the message, which can name accounts.
+        const code = String(error.code || error.errorInfo?.code || 'unknown').slice(0, 80);
+        res.status(500).json({ error: 'The demo is not available right now. Please try again shortly.', stage: error.demoStage || 'unknown', code });
     }
 });
 
